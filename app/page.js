@@ -104,7 +104,8 @@ export default function ZavikGroceryStore() {
       } catch {}
     }
 
-    const savedPhoto = localStorage.getItem("zavik_user_photo");
+    const savedTheme = localStorage.getItem("zavik_theme") || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);const savedPhoto = localStorage.getItem("zavik_user_photo");
     if (savedPhoto) setUserPhoto(savedPhoto);
 
     const savedInfo = localStorage.getItem("zavik_user_info");
