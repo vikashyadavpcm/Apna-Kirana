@@ -84,8 +84,8 @@ export default function ProfileView({
 
   async function handleShareApp() {
     const shareData = {
-      title: "Zavik — मिनटों में राशन, घर आंगन",
-      text: "Zavik से 20 मिनट में घर बैठे राशन मंगवाएं!",
+      title: "Zavik — Groceries in Minutes",
+      text: "Order fresh groceries and daily essentials in 20 minutes on Zavik!",
       url: window.location.origin,
     };
     if (navigator.share) {
@@ -94,7 +94,7 @@ export default function ProfileView({
       } catch {}
     } else {
       navigator.clipboard?.writeText(window.location.origin);
-      alert("ऐप का लिंक कॉपी हो गया है!");
+      alert("App link copied to clipboard!");
     }
   }
 
@@ -121,20 +121,22 @@ export default function ProfileView({
           </div>
 
           <p className="text-sm text-gray-600 leading-relaxed">
-            <strong>Zavik</strong> (मिनटों में राशन, घर आंगन) अलवर का अपना तेज़ ऑनलाइन किराना और
-            ग्रॉसरी डिलीवरी प्लेटफॉर्म है। हमारा मकसद है कि आपको घर की रोज़मर्रा की ज़रूरत का
-            सामान—जैसे आटा, चावल, दालें, सरसों तेल, घी, मसाले, दूध-दही, बिस्कुट, स्नैक्स और
-            सफाई का सामान—बाज़ार से सस्ते रेट पर सीधे 20 से 30 मिनट में आपके घर आंगन तक मिले।
+            <strong>Zavik</strong> is Alwar&apos;s fast and reliable online grocery shopping
+            platform, built to bring everyday essentials right to your doorstep in minutes. From
+            atta, rice, dals, cooking oils, and spices to fresh dairy, snacks, beverages, and
+            household care, you can order everything at fair local prices in just a few taps.
           </p>
 
           <p className="text-sm text-gray-600 leading-relaxed">
-            चाहे आप ऐप से सामान चुनें या अपनी हाथ से लिखी राशन की पर्ची (Slip) की फोटो भेजें,
-            Zavik आपकी हर छोटी-बड़ी ज़रूरत को आसान, तेज़ और भरोसेमंद बनाता है।
+            Our superfast delivery service aims to save your time and fulfill your daily needs in a
+            way that is simple and frictionless—whether you pick items from our catalog or simply
+            upload a photo of your handwritten ration slip.
           </p>
 
           <p className="text-sm text-gray-600 leading-relaxed">
-            Zavik का संचालन और प्रबंधन स्थानीय <strong>Zavik Grocery Store (Alwar)</strong> द्वारा
-            किया जाता है।
+            &apos;Zavik&apos; is owned and operated locally by{" "}
+            <strong>Zavik Grocery Store (Alwar)</strong>, committed to quality products, honest
+            pricing, and quick neighborhood delivery.
           </p>
         </div>
 
@@ -154,12 +156,13 @@ export default function ProfileView({
             {aboutSection === "privacy" && (
               <div className="px-5 pb-4 text-xs text-gray-600 space-y-2 leading-relaxed">
                 <p>
-                  • Zavik केवल आपका नाम, मोबाइल नंबर, डिलीवरी पता, GPS लोकेशन और अपलोड की गई
-                  राशन की पर्ची का उपयोग आपके ऑर्डर की डिलीवरी के लिए करता है।
+                  • Zavik collects only the details needed to deliver your order, such as your name,
+                  phone number, delivery address, optional GPS location pin, and uploaded ration
+                  slips.
                 </p>
                 <p>
-                  • आपकी प्रोफाइल फोटो और पसंदीदा थीम आपके फोन में ही सुरक्षित रहती है। हम आपका
-                  कोई भी डेटा किसी तीसरे पक्ष को नहीं बेचते।
+                  • Your profile photo and theme preferences are stored locally on your device. We
+                  never sell or share your personal information with third-party marketers.
                 </p>
               </div>
             )}
@@ -180,12 +183,14 @@ export default function ProfileView({
             {aboutSection === "terms" && (
               <div className="px-5 pb-4 text-xs text-gray-600 space-y-2 leading-relaxed">
                 <p>
-                  • डिलीवरी सेवा अभी अलवर लोकल क्षेत्र में सुबह 7:00 बजे से रात 10:00 बजे तक उपलब्ध
-                  है। ₹199 से ऊपर के ऑर्डर पर डिलीवरी FREE है (₹199 से कम पर ₹20 शुल्क)।
+                  • Delivery is currently available in local Alwar areas between 7:00 AM and 10:00
+                  PM. Orders of ₹199 and above qualify for FREE delivery (₹20 delivery fee applies
+                  below ₹199).
                 </p>
                 <p>
-                  • पेमेंट Cash on Delivery (COD) या UPI द्वारा किया जा सकता है। गलत या खराब सामान
-                  मिलने पर डिलीवरी के 2 घंटे के अंदर बदलाव किया जा सकता है।
+                  • Payments can be made via Cash on Delivery (COD) or UPI. In case of a damaged
+                  or incorrect item, please contact support within 2 hours of delivery for a quick
+                  replacement.
                 </p>
               </div>
             )}
@@ -224,7 +229,7 @@ export default function ProfileView({
           {userName || "Your account"}
         </h1>
         <p className="text-xs font-semibold text-gray-600">
-          {userPhone || "नाम और नंबर जोड़ने के लिए नीचे एडिट करें"}
+          {userPhone || "Tap below to add your name & phone"}
         </p>
 
         {!editing ? (
@@ -232,20 +237,20 @@ export default function ProfileView({
             onClick={() => setEditing(true)}
             className="mt-2 text-xs font-bold text-teal-800 underline"
           >
-            प्रोफाइल एडिट करें
+            Edit Profile
           </button>
         ) : (
           <div className="max-w-xs mx-auto mt-3 bg-white p-3 rounded-2xl shadow-sm space-y-2">
             <input
               type="text"
-              placeholder="आपका नाम"
+              placeholder="Your full name"
               value={tempName}
               onChange={(e) => setTempName(e.target.value)}
               className="w-full border p-2 rounded-lg text-xs"
             />
             <input
               type="tel"
-              placeholder="10 अंकों का मोबाइल नंबर"
+              placeholder="10-digit mobile number"
               value={tempPhone}
               onChange={(e) => setTempPhone(e.target.value)}
               className="w-full border p-2 rounded-lg text-xs"
@@ -257,7 +262,7 @@ export default function ProfileView({
               }}
               className="w-full bg-teal-800 text-white py-1.5 rounded-lg text-xs font-bold"
             >
-              सेव करें
+              Save
             </button>
           </div>
         )}
@@ -277,7 +282,7 @@ export default function ProfileView({
             <span className="text-xs font-bold text-gray-800">Your orders</span>
           </button>
           <button
-            onClick={() => alert("₹199 से ऊपर के हर ऑर्डर पर FREE डिलीवरी मिलती है!")}
+            onClick={() => alert("Enjoy FREE delivery on all orders of ₹199 and above!")}
             className="bg-white p-3 rounded-2xl shadow-xs border border-gray-100 flex flex-col items-center gap-1.5"
           >
             <Wallet className="w-6 h-6 text-amber-500" />
@@ -298,18 +303,18 @@ export default function ProfileView({
         {/* My Orders Expandable */}
         {showOrders && (
           <div className="bg-white rounded-2xl p-4 border border-teal-200 space-y-2">
-            <h3 className="text-xs font-extrabold text-teal-900">आपके पिछले ऑर्डर</h3>
+            <h3 className="text-xs font-extrabold text-teal-900">Your Past Orders</h3>
             {!userPhone ? (
               <p className="text-xs text-gray-500">
-                ऑर्डर देखने के लिए ऊपर "प्रोफाइल एडिट करें" में अपना 10 अंकों का नंबर सेव करें।
+                Save your 10-digit phone number in &quot;Edit Profile&quot; above to view orders.
               </p>
             ) : myOrders.length === 0 ? (
-              <p className="text-xs text-gray-500">इस नंबर से अभी कोई ऑर्डर नहीं मिला।</p>
+              <p className="text-xs text-gray-500">No orders found for this number yet.</p>
             ) : (
               myOrders.map((o) => (
                 <div key={o.id} className="text-xs border-t pt-2 flex justify-between">
                   <span>
-                    ऑर्डर #{o.id} • {o.status || "Pending"}
+                    Order #{o.id} • {o.status || "Pending"}
                   </span>
                   <span className="font-bold">₹{o.total_amount}</span>
                 </div>
@@ -321,15 +326,15 @@ export default function ProfileView({
         {/* In-App Help Center */}
         {showHelp && (
           <div className="bg-white rounded-2xl p-4 border border-teal-200 space-y-2 text-xs text-gray-700">
-            <h3 className="font-extrabold text-teal-900">Zavik सहायता केंद्र (Help)</h3>
-            <p>• <strong>डिलीवरी समय:</strong> सुबह 7:00 से रात 10:00 बजे तक (20–30 मिनट)</p>
-            <p>• <strong>पेमेंट:</strong> Cash on Delivery और UPI दोनों उपलब्ध</p>
-            <p>• <strong>समान बदलना:</strong> गलत या खराब सामान होने पर 2 घंटे में बदलाव</p>
+            <h3 className="font-extrabold text-teal-900">Zavik Help Center</h3>
+            <p>• <strong>Delivery Hours:</strong> 7:00 AM to 10:00 PM (20–30 minutes)</p>
+            <p>• <strong>Payments:</strong> Cash on Delivery (COD) and UPI available</p>
+            <p>• <strong>Replacements:</strong> Wrong or damaged items replaced within 2 hours</p>
             <a
               href="tel:8741883697"
               className="inline-block mt-1 bg-teal-800 text-white px-3 py-1.5 rounded-lg font-bold"
             >
-              📞 स्टोर पर कॉल करें
+              📞 Call Store Support
             </a>
           </div>
         )}
@@ -376,12 +381,12 @@ export default function ProfileView({
           >
             <span className="flex items-center gap-3 font-semibold">
               <FileText className="w-4 h-4 text-teal-800" />
-              Upload Ration Slip (पर्ची)
+              Upload Ration Slip
             </span>
             <ChevronRight className="w-4 h-4 text-gray-400" />
           </button>
           <button
-            onClick={() => alert("जल्द ही Wishlist सुविधा आ रही है!")}
+            onClick={() => alert("Wishlist feature is coming soon!")}
             className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
           >
             <span className="flex items-center gap-3 font-semibold">
@@ -439,7 +444,7 @@ export default function ProfileView({
             <ChevronRight className="w-4 h-4 text-gray-400" />
           </button>
           <button
-            onClick={() => alert("Zavik पर सामान बेचने के लिए स्टोर से संपर्क करें: 8741883697")}
+            onClick={() => alert("To sell on Zavik, contact our store team at 8741883697.")}
             className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
           >
             <span className="flex items-center gap-3 font-semibold">
@@ -462,7 +467,7 @@ export default function ProfileView({
             <ChevronRight className="w-4 h-4 text-gray-400" />
           </button>
           <button
-            onClick={() => alert("ऑर्डर अपडेट्स और ऑफर्स के नोटिफिकेशन चालू हैं।")}
+            onClick={() => alert("Order status and offer notifications are enabled.")}
             className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
           >
             <span className="flex items-center gap-3 font-semibold">
@@ -490,7 +495,7 @@ export default function ProfileView({
           <ChevronRight className="w-4 h-4 text-gray-400" />
         </button>
 
-        {/* Blinkit-Style Bottom Zavik Branding */}
+        {/* Bottom Zavik Branding */}
         <div className="pt-4 pb-2 text-center select-none">
           <p className="text-3xl font-black tracking-tight text-gray-400/70">zavik</p>
           <p className="text-xs font-bold text-gray-400">v1.0.0</p>
