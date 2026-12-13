@@ -105,25 +105,39 @@ export default function ProfileView({
     const input = e.target;
     const file = input.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        const img = new Image();
-        img.onload = () => {
-          setImgSize({ w: img.naturalWidth || 1, h: img.naturalHeight || 1 });
-          setZoom(1);
-          setOffset({ x: 0, y: 0 });
-          setCropSrc(reader.result);
-        };
-        img.src = reader.result;
+
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 900;
+      let targetW = img.naturalWidth || 1;
+      let targetH = img.naturalHeight || 1;
+      if (targetW > maxDim || targetH > maxDim) {
+        const scale = maxDim / Math.max(targetW, targetH);
+        targetW = Math.round(targetW * scale);
+        targetH = Math.round(targetH * scale);
       }
-    };
-    reader.onloadend = () => {
+
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = targetW;
+      tempCanvas.height = targetH;
+      const tCtx = tempCanvas.getContext("2d");
+      tCtx.drawImage(img, 0, 0, targetW, targetH);
+      URL.revokeObjectURL(objectUrl);
+
+      const resizedUrl = tempCanvas.toDataURL("image/jpeg", 0.85);
+      setImgSize({ w: targetW, h: targetH });
+      setZoom(1);
+      setOffset({ x: 0, y: 0 });
+      setCropSrc(resizedUrl);
       input.value = "";
     };
-    reader.readAsDataURL(file);
-  }
-
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      input.value = "";
+    };
+    img.src = objectUrl;
+}
   function getTouchDist(t1, t2) {
     const dx = t1.clientX - t2.clientX;
     const dy = t1.clientY - t2.clientY;
