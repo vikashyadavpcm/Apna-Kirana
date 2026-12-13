@@ -1,12 +1,24 @@
 "use client";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { ShoppingCart, Upload, Search, Plus, Minus, CheckCircle } from "lucide-react";
+import {
+  Upload,
+  Search,
+  Plus,
+  Minus,
+  CheckCircle,
+  Clock,
+  Sparkles,
+  ArrowLeft,
+  ShoppingBag,
+} from "lucide-react";
 
-export default function GroceryStore() {
+export default function BlinkitStyleStore() {
   const [products, setProducts] = useState([]);
+  const [fetching, setFetching] = useState(true);
   const [cart, setCart] = useState({});
   const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("सभी");
   const [showCheckout, setShowCheckout] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
 
@@ -18,11 +30,27 @@ export default function GroceryStore() {
 
   useEffect(() => {
     fetchProducts();
+    const savedCart = localStorage.getItem("apna_kirana_cart");
+    if (savedCart) {
+      try {
+        setCart(JSON.parse(savedCart));
+      } catch {}
+    }
   }, []);
 
+  useEffect(() => {
+    localStorage.setItem("apna_kirana_cart", JSON.stringify(cart));
+  }, [cart]);
+
   async function fetchProducts() {
-    const { data } = await supabase.from("products").select("*").eq("in_stock", true).order("id");
+    setFetching(true);
+    const { data } = await supabase
+      .from("products")
+      .select("*")
+      .eq("in_stock", true)
+      .order("id");
     if (data) setProducts(data);
+    setFetching(false);
   }
 
   const addToCart = (product) => {
@@ -35,14 +63,20 @@ export default function GroceryStore() {
   const removeFromCart = (id) => {
     setCart((prev) => {
       const updated = { ...prev };
-      if (updated[id].qty > 1) updated[id].qty -= 1;
+      if (!updated[id]) return prev;
+      if (updated[id].qty > 1) updated[id] = { ...updated[id], qty: updated[id].qty - 1 };
       else delete updated[id];
       return updated;
     });
   };
 
   const cartItems = Object.values(cart);
+  const totalQty = cartItems.reduce((sum, item) => sum + item.qty, 0);
   const totalAmount = cartItems.reduce((sum, item) => sum + item.selling_price * item.qty, 0);
+  const totalSavings = cartItems.reduce(
+    (sum, item) => sum + Math.max(0, item.mrp - item.selling_price) * item.qty,
+    0
+  );
 
   async function handleOrder(e) {
     e.preventDefault();
@@ -50,8 +84,12 @@ export default function GroceryStore() {
       alert("कृपया कार्ट में सामान जोड़ें या राशन की पर्ची अपलोड करें!");
       return;
     }
-    setLoading(true);
+    if (!/^\d{10}$/.test(phone.trim())) {
+      alert("कृपया 10 अंकों का सही मोबाइल नंबर डालें।");
+      return;
+    }
 
+    setLoading(true);
     let parchiUrl = null;
     if (parchiFile) {
       const fileName = `${Date.now()}-${parchiFile.name}`;
@@ -64,9 +102,9 @@ export default function GroceryStore() {
 
     const { error } = await supabase.from("orders").insert([
       {
-        customer_name: name,
-        phone,
-        address,
+        customer_name: name.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
         items: cartItems,
         total_amount: totalAmount,
         parchi_url: parchiUrl,
@@ -77,164 +115,318 @@ export default function GroceryStore() {
     if (!error) {
       setOrderSuccess(true);
       setCart({});
+      localStorage.removeItem("apna_kirana_cart");
       setParchiFile(null);
     } else {
       alert("ऑर्डर भेजने में समस्या आई, पुनः प्रयास करें।");
     }
   }
 
-  const filteredProducts = products.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase())
-  );
+  const categories = ["सभी", ...new Set(products.map((p) => p.category).filter(Boolean))];
+
+  const filteredProducts = products.filter((p) => {
+    const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase());
+    const matchesCategory = selectedCategory === "सभी" || p.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
 
   if (orderSuccess) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-green-50 max-w-md mx-auto">
-        <CheckCircle className="w-16 h-16 text-green-600 mb-4" />
-        <h1 className="text-2xl font-bold text-gray-800">ऑर्डर कन्फर्म हो गया!</h1>
-        <p className="text-gray-600 mt-2">हम जल्द ही आपके पते पर राशन डिलीवर करेंगे। पेमेंट डिलीवरी के समय (Cash/UPI) करें।</p>
-        <button
-          onClick={() => { setOrderSuccess(false); setShowCheckout(false); }}
-          className="mt-6 bg-green-600 text-white px-6 py-3 rounded-lg font-semibold"
-        >
-          होम पेज पर जाएं
-        </button>
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-green-50">
+        <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-sm border border-green-100">
+          <CheckCircle className="w-16 h-16 text-green-600 mx-auto mb-4" />
+          <h1 className="text-2xl font-extrabold text-gray-900">ऑर्डर कन्फर्म हो गया!</h1>
+          <p className="text-sm text-gray-600 mt-2">
+            आपका राशन पैक हो रहा है। पेमेंट डिलीवरी के समय (Cash/UPI) करें।
+          </p>
+          <button
+            onClick={() => {
+              setOrderSuccess(false);
+              setShowCheckout(false);
+            }}
+            className="mt-6 w-full bg-green-700 text-white px-6 py-3 rounded-xl font-bold shadow hover:bg-green-800"
+          >
+            और सामान खरीदें
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-24 max-w-md mx-auto shadow-md">
-      <div className="bg-green-600 text-white p-4 sticky top-0 z-10">
-        <h1 className="text-xl font-bold">अपना किराना स्टोर 🛒</h1>
-        <p className="text-xs text-green-100">तेज़ होम डिलीवरी • बाज़ार से सस्ता रेट</p>
-        <div className="mt-3 relative text-gray-800">
-          <Search className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
-          <input
-            type="text"
-            placeholder="आटा, दाल, तेल खोजें..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-lg text-sm outline-none bg-white"
-          />
-        </div>
-      </div>
-
-      <div className="m-4 p-3 bg-yellow-50 border border-yellow-300 rounded-lg flex items-center justify-between">
-        <div>
-          <p className="font-semibold text-sm text-gray-800">पर्ची से ऑर्डर करें 📝</p>
-          <p className="text-xs text-gray-600">लिस्ट की फोटो खींचें और भेजें</p>
-        </div>
-        <button
-          onClick={() => setShowCheckout(true)}
-          className="bg-yellow-500 text-white px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1"
-        >
-          <Upload className="w-4 h-4" /> फोटो भेजें
-        </button>
-      </div>
-
-      {!showCheckout ? (
-        <div className="px-4 space-y-3">
-          {filteredProducts.map((item) => {
-            const qty = cart[item.id]?.qty || 0;
-            return (
-              <div key={item.id} className="bg-white p-3 rounded-lg shadow-sm flex justify-between items-center border">
-                <div>
-                  <span className="text-[10px] bg-gray-100 px-2 py-0.5 rounded text-gray-600">{item.category}</span>
-                  <h3 className="font-semibold text-gray-800 text-sm mt-1">{item.name}</h3>
-                  <p className="text-xs text-gray-500">{item.unit}</p>
-                  <div className="mt-1 flex items-center gap-2">
-                    <span className="font-bold text-green-700">₹{item.selling_price}</span>
-                    <span className="text-xs text-gray-400 line-through">₹{item.mrp}</span>
-                  </div>
-                </div>
-
-                {qty === 0 ? (
-                  <button
-                    onClick={() => addToCart(item)}
-                    className="border border-green-600 text-green-600 px-4 py-1.5 rounded-lg text-sm font-semibold hover:bg-green-50"
-                  >
-                    + जोड़ें
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-2 bg-green-600 text-white px-2 py-1 rounded-lg">
-                    <button onClick={() => removeFromCart(item.id)}><Minus className="w-4 h-4" /></button>
-                    <span className="font-bold text-sm px-1">{qty}</span>
-                    <button onClick={() => addToCart(item)}><Plus className="w-4 h-4" /></button>
-                  </div>
-                )}
+    <div className="min-h-screen bg-gray-50 pb-28 font-sans">
+      {/* Sticky Header */}
+      <header className="bg-gradient-to-b from-yellow-300 to-yellow-100 sticky top-0 z-20 shadow-sm">
+        <div className="max-w-6xl mx-auto p-4">
+          <div className="flex justify-between items-center gap-4">
+            <div>
+              <div className="flex items-center gap-1 text-xs font-extrabold text-gray-800 uppercase tracking-wide">
+                <Clock className="w-3.5 h-3.5 text-green-700" /> 20-30 मिनट में डिलीवरी
               </div>
-            );
-          })}
-        </div>
-      ) : (
-        <form onSubmit={handleOrder} className="p-4 bg-white m-4 rounded-lg shadow space-y-4">
-          <div className="flex justify-between items-center border-b pb-2">
-            <h2 className="font-bold text-gray-800">डिलीवरी की जानकारी</h2>
-            <button type="button" onClick={() => setShowCheckout(false)} className="text-xs text-red-500">वापस जाएं</button>
+              <h1 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight">
+                अपना किराना <span className="text-green-700">एक्सप्रेस</span>
+              </h1>
+            </div>
+            <span className="bg-green-700 text-white text-xs font-bold px-3 py-1.5 rounded-full">
+              अलवर लोकल
+            </span>
           </div>
 
-          <div>
-            <label className="text-xs font-semibold text-gray-700">राशन की पर्ची (वैकल्पिक)</label>
+          <div className="mt-3 relative max-w-2xl">
+            <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-500" />
             <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => setParchiFile(e.target.files[0])}
-              className="w-full text-xs mt-1 border p-2 rounded"
+              type="text"
+              placeholder='खोजें "आटा", "सरसों तेल", "दूध"...'
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-white shadow-sm border border-gray-200 outline-none text-gray-800"
             />
           </div>
+        </div>
+      </header>
 
-          <input
-            required
-            type="text"
-            placeholder="आपका पूरा नाम"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full border p-2.5 rounded-lg text-sm"
-          />
-          <input
-            required
-            type="tel"
-            placeholder="मोबाइल नंबर (WhatsApp)"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="w-full border p-2.5 rounded-lg text-sm"
-          />
-          <textarea
-            required
-            placeholder="पूरा पता (मकान नंबर, गली, कॉलोनी)"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            className="w-full border p-2.5 rounded-lg text-sm"
-            rows="3"
-          />
+      <main className="max-w-6xl mx-auto">
+        {!showCheckout ? (
+          <>
+            {/* Parchi Order Banner */}
+            <div className="mx-3 md:mx-4 mt-4 p-3.5 bg-white border border-yellow-400 rounded-xl flex items-center justify-between shadow-sm">
+              <div>
+                <p className="font-extrabold text-sm text-gray-900 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-yellow-500" /> पर्ची की फोटो से ऑर्डर करें
+                </p>
+                <p className="text-xs text-gray-500">लिस्ट लिखने की झंझट नहीं, सीधे फोटो भेजें</p>
+              </div>
+              <button
+                onClick={() => setShowCheckout(true)}
+                className="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              >
+                <Upload className="w-3.5 h-3.5" /> अपलोड
+              </button>
+            </div>
 
-          <div className="bg-gray-50 p-3 rounded text-sm flex justify-between font-bold">
-            <span>कुल बिल (Cash/UPI on Delivery):</span>
-            <span>₹{totalAmount}</span>
-          </div>
+            {/* Category Filter Chips */}
+            <div className="flex gap-2 overflow-x-auto px-3 md:px-4 py-3">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
+                    selectedCategory === cat
+                      ? "bg-green-700 text-white shadow-sm"
+                      : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-100"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
 
-          <button
-            disabled={loading}
-            type="submit"
-            className="w-full bg-green-600 text-white py-3 rounded-lg font-bold"
+            {/* Responsive Product Grid */}
+            {fetching ? (
+              <div className="px-3 md:px-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                {[...Array(6)].map((_, i) => (
+                  <div key={i} className="bg-white rounded-xl p-3 h-52 animate-pulse border border-gray-100" />
+                ))}
+              </div>
+            ) : filteredProducts.length === 0 ? (
+              <div className="text-center py-12 px-4">
+                <p className="text-gray-500 font-semibold">कोई सामान नहीं मिला।</p>
+                <button
+                  onClick={() => {
+                    setSearch("");
+                    setSelectedCategory("सभी");
+                  }}
+                  className="mt-3 text-xs font-bold text-green-700 underline"
+                >
+                  सभी सामान देखें
+                </button>
+              </div>
+            ) : (
+              <div className="px-3 md:px-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                {filteredProducts.map((item) => {
+                  const qty = cart[item.id]?.qty || 0;
+                  const discount =
+                    item.mrp > item.selling_price
+                      ? Math.round(((item.mrp - item.selling_price) / item.mrp) * 100)
+                      : 0;
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="bg-white rounded-xl p-3 shadow-sm border border-gray-100 flex flex-col justify-between relative hover:shadow-md transition"
+                    >
+                      {discount > 0 && (
+                        <span className="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded z-10">
+                          {discount}% OFF
+                        </span>
+                      )}
+
+                      <div className="h-28 w-full bg-gray-50 rounded-lg flex items-center justify-center overflow-hidden mb-2">
+                        {item.image_url ? (
+                          <img
+                            src={item.image_url}
+                            alt={item.name}
+                            className="h-full w-full object-contain p-1"
+                          />
+                        ) : (
+                          <span className="text-3xl">🛍️</span>
+                        )}
+                      </div>
+
+                      <div>
+                        <p className="text-[11px] text-gray-400 font-semibold">{item.unit}</p>
+                        <h3 className="font-bold text-gray-800 text-xs md:text-sm line-clamp-2 leading-snug mt-0.5">
+                          {item.name}
+                        </h3>
+                      </div>
+
+                      <div className="mt-3 flex items-center justify-between">
+                        <div>
+                          <p className="font-extrabold text-gray-900 text-sm">₹{item.selling_price}</p>
+                          {item.mrp > item.selling_price && (
+                            <p className="text-[11px] text-gray-400 line-through">₹{item.mrp}</p>
+                          )}
+                        </div>
+
+                        {qty === 0 ? (
+                          <button
+                            onClick={() => addToCart(item)}
+                            className="border border-green-700 bg-green-50 text-green-700 px-3.5 py-1 rounded-lg text-xs font-extrabold hover:bg-green-100"
+                          >
+                            ADD
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-1.5 bg-green-700 text-white px-2 py-1 rounded-lg shadow-sm">
+                            <button onClick={() => removeFromCart(item.id)}>
+                              <Minus className="w-3.5 h-3.5" />
+                            </button>
+                            <span className="font-bold text-xs px-0.5">{qty}</span>
+                            <button onClick={() => addToCart(item)}>
+                              <Plus className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        ) : (
+          /* Checkout Form */
+          <form
+            onSubmit={handleOrder}
+            className="max-w-lg mx-auto p-5 bg-white m-4 rounded-2xl shadow-sm border border-gray-100 space-y-4"
           >
-            {loading ? "ऑर्डर भेजा जा रहा है..." : "ऑर्डर कन्फर्म करें"}
-          </button>
-        </form>
-      )}
+            <div className="flex items-center gap-2 border-b pb-3">
+              <button
+                type="button"
+                onClick={() => setShowCheckout(false)}
+                className="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200"
+              >
+                <ArrowLeft className="w-4 h-4 text-gray-700" />
+              </button>
+              <h2 className="font-extrabold text-gray-900">ऑर्डर पूरा करें</h2>
+            </div>
 
-      {!showCheckout && cartItems.length > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-green-700 text-white p-4 flex justify-between items-center shadow-lg">
-          <div>
-            <p className="text-xs">{cartItems.length} आइटम कार्ट में</p>
-            <p className="font-bold text-lg">₹{totalAmount}</p>
-          </div>
+            {cartItems.length > 0 && (
+              <div className="bg-gray-50 p-3 rounded-xl space-y-2">
+                <p className="text-xs font-bold text-gray-700">आपका कार्ट ({totalQty} सामान)</p>
+                {cartItems.map((item) => (
+                  <div key={item.id} className="flex justify-between items-center text-xs text-gray-700">
+                    <span>
+                      {item.name} × {item.qty}
+                    </span>
+                    <span className="font-bold">₹{item.selling_price * item.qty}</span>
+                  </div>
+                ))}
+                <div className="border-t pt-2 flex justify-between font-extrabold text-sm text-gray-900">
+                  <span>कुल राशि (Cash/UPI)</span>
+                  <span>₹{totalAmount}</span>
+                </div>
+                {totalSavings > 0 && (
+                  <p className="text-[11px] font-bold text-green-700">
+                    🎉 इस ऑर्डर पर आपकी ₹{totalSavings} की बचत हो रही है!
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1">
+                राशन की पर्ची अपलोड करें (वैकल्पिक)
+              </label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setParchiFile(e.target.files?.[0] || null)}
+                className="w-full text-xs text-gray-600 border border-dashed border-gray-300 rounded-xl p-2.5 bg-gray-50"
+              />
+              {parchiFile && (
+                <p className="text-[11px] text-green-700 font-semibold mt-1">
+                  चयनित: {parchiFile.name}
+                </p>
+              )}
+            </div>
+
+            <input
+              type="text"
+              required
+              placeholder="आपका पूरा नाम"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full p-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-green-700"
+            />
+            <input
+              type="tel"
+              required
+              placeholder="10 अंकों का मोबाइल नंबर"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="w-full p-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-green-700"
+            />
+            <textarea
+              required
+              rows={3}
+              placeholder="पूरा पता (मकान नंबर, मोहल्ला / कॉलोनी, अलवर)"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              className="w-full p-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-green-700"
+            />
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-green-700 hover:bg-green-800 text-white py-3.5 rounded-xl font-extrabold text-sm shadow-md disabled:opacity-60"
+            >
+              {loading ? "ऑर्डर भेजा जा रहा है..." : "ऑर्डर कन्फर्म करें (Cash on Delivery)"}
+            </button>
+          </form>
+        )}
+      </main>
+
+      {/* Sticky Bottom Cart Bar */}
+      {totalQty > 0 && !showCheckout && (
+        <div className="fixed bottom-3 left-0 right-0 px-3 z-30">
           <button
             onClick={() => setShowCheckout(true)}
-            className="bg-white text-green-700 px-5 py-2 rounded-lg font-bold text-sm flex items-center gap-2"
+            className="max-w-md mx-auto w-full bg-green-700 hover:bg-green-800 text-white px-4 py-3 rounded-2xl shadow-lg flex items-center justify-between"
           >
-            <ShoppingCart className="w-4 h-4" /> आगे बढ़ें
+            <div className="flex items-center gap-2.5 text-left">
+              <ShoppingBag className="w-5 h-5" />
+              <div>
+                <p className="text-xs font-extrabold">
+                  {totalQty} सामान • ₹{totalAmount}
+                </p>
+                {totalSavings > 0 && (
+                  <p className="text-[10px] text-green-100">₹{totalSavings} की बचत</p>
+                )}
+              </div>
+            </div>
+            <span className="text-xs font-extrabold bg-green-800 px-3 py-1.5 rounded-xl">
+              कार्ट देखें →
+            </span>
           </button>
         </div>
       )}

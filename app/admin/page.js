@@ -1,23 +1,32 @@
 "use client";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { LogOut, Package, ClipboardList, Phone, ExternalLink } from "lucide-react";
+import {
+  LogOut,
+  Package,
+  ClipboardList,
+  Phone,
+  ExternalLink,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 
 export default function AdminPanel() {
   const [session, setSession] = useState(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [tab, setTab] = useState("orders"); // 'orders' या 'products'
+  const [tab, setTab] = useState("orders");
+  const [refreshing, setRefreshing] = useState(false);
 
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
 
-  // नया सामान जोड़ने के लिए स्टेट
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState("राशन");
   const [newUnit, setNewUnit] = useState("1 kg");
   const [newMrp, setNewMrp] = useState("");
   const [newPrice, setNewPrice] = useState("");
+  const [newImageUrl, setNewImageUrl] = useState("");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -42,11 +51,19 @@ export default function AdminPanel() {
   }
 
   async function loadData() {
-    const { data: ord } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
+    setRefreshing(true);
+    const { data: ord } = await supabase
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false });
     if (ord) setOrders(ord);
 
-    const { data: prod } = await supabase.from("products").select("*").order("id", { ascending: false });
+    const { data: prod } = await supabase
+      .from("products")
+      .select("*")
+      .order("id", { ascending: false });
     if (prod) setProducts(prod);
+    setRefreshing(false);
   }
 
   async function updateOrderStatus(id, status) {
@@ -56,10 +73,27 @@ export default function AdminPanel() {
 
   async function addProduct(e) {
     e.preventDefault();
-    await supabase.from("products").insert([
-      { name: newName, category: newCategory, unit: newUnit, mrp: Number(newMrp), selling_price: Number(newPrice) },
+    const { error } = await supabase.from("products").insert([
+      {
+        name: newName.trim(),
+        category: newCategory.trim(),
+        unit: newUnit.trim(),
+        mrp: Number(newMrp),
+        selling_price: Number(newPrice),
+        image_url: newImageUrl.trim() || null,
+        in_stock: true,
+      },
     ]);
-    setNewName(""); setNewMrp(""); setNewPrice("");
+
+    if (error) {
+      alert("सामान जोड़ने में समस्या आई: " + error.message);
+      return;
+    }
+
+    setNewName("");
+    setNewMrp("");
+    setNewPrice("");
+    setNewImageUrl("");
     loadData();
     alert("नया सामान जुड़ गया!");
   }
@@ -69,7 +103,12 @@ export default function AdminPanel() {
     loadData();
   }
 
-  // अगर लॉगिन नहीं है तो लॉगिन स्क्रीन दिखाएं
+  async function deleteProduct(id, name) {
+    if (!confirm(`क्या आप "${name}" को लिस्ट से हटाना चाहते हैं?`)) return;
+    await supabase.from("products").delete().eq("id", id);
+    loadData();
+  }
+
   if (!session) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
@@ -100,122 +139,216 @@ export default function AdminPanel() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 max-w-2xl mx-auto pb-10">
-      {/* एडमिन हेडर */}
-      <div className="bg-gray-900 text-white p-4 flex justify-between items-center">
+    <div className="min-h-screen bg-gray-50 max-w-3xl mx-auto pb-10">
+      <div className="bg-gray-900 text-white p-4 flex justify-between items-center sticky top-0 z-20">
         <h1 className="font-bold text-lg">किराना एडमिन पैनल</h1>
-        <button onClick={handleLogout} className="text-xs bg-red-600 px-3 py-1.5 rounded flex items-center gap-1">
-          <LogOut className="w-3 h-3" /> लॉगआउट
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={loadData}
+            className="text-xs bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded flex items-center gap-1"
+          >
+            <RefreshCw className={`w-3 h-3 ${refreshing ? "animate-spin" : ""}`} /> रिफ्रेश
+          </button>
+          <button
+            onClick={handleLogout}
+            className="text-xs bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded flex items-center gap-1"
+          >
+            <LogOut className="w-3 h-3" /> लॉगआउट
+          </button>
+        </div>
       </div>
 
-      {/* टैब्स */}
       <div className="flex border-b bg-white">
         <button
           onClick={() => setTab("orders")}
-          className={`flex-1 py-3 font-semibold text-sm flex items-center justify-center gap-2 ${tab === "orders" ? "border-b-2 border-green-600 text-green-600" : "text-gray-500"}`}
+          className={`flex-1 py-3 font-semibold text-sm flex items-center justify-center gap-2 ${
+            tab === "orders" ? "border-b-2 border-green-600 text-green-600" : "text-gray-500"
+          }`}
         >
           <ClipboardList className="w-4 h-4" /> ऑर्डर्स ({orders.length})
         </button>
         <button
           onClick={() => setTab("products")}
-          className={`flex-1 py-3 font-semibold text-sm flex items-center justify-center gap-2 ${tab === "products" ? "border-b-2 border-green-600 text-green-600" : "text-gray-500"}`}
+          className={`flex-1 py-3 font-semibold text-sm flex items-center justify-center gap-2 ${
+            tab === "products" ? "border-b-2 border-green-600 text-green-600" : "text-gray-500"
+          }`}
         >
-          <Package className="w-4 h-4" /> सामान मैनेज करें
+          <Package className="w-4 h-4" /> सामान मैनेज करें ({products.length})
         </button>
       </div>
 
-      {/* ऑर्डर्स लिस्ट */}
       {tab === "orders" ? (
         <div className="p-4 space-y-4">
-          {orders.map((order) => (
-            <div key={order.id} className="bg-white p-4 rounded-lg shadow-sm border space-y-2">
-              <div className="flex justify-between items-start">
-                <div>
-                  <span className="text-xs font-bold bg-gray-100 px-2 py-0.5 rounded">ऑर्डर #{order.id}</span>
-                  <h3 className="font-bold text-gray-800 mt-1">{order.customer_name}</h3>
-                  <p className="text-xs text-gray-600">{order.address}</p>
-                </div>
-                <select
-                  value={order.status}
-                  onChange={(e) => updateOrderStatus(order.id, e.target.value)}
-                  className={`text-xs font-bold p-1.5 rounded border ${order.status === "Delivered" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}`}
-                >
-                  <option value="Pending">Pending</option>
-                  <option value="Packed">Packed</option>
-                  <option value="Delivered">Delivered</option>
-                </select>
-              </div>
+          {orders.length === 0 ? (
+            <p className="text-center text-gray-500 text-sm py-10">अभी कोई ऑर्डर नहीं आया है।</p>
+          ) : (
+            orders.map((order) => {
+              const cleanPhone = (order.phone || "").replace(/\D/g, "").slice(-10);
+              const waText = encodeURIComponent(
+                `नमस्ते ${order.customer_name}, आपका राशन ऑर्डर #${order.id} (₹${order.total_amount}) कन्फर्म हो गया है।`
+              );
 
-              {/* कस्टमर को कॉल या WhatsApp करने का लिंक */}
-              <div className="flex gap-2 pt-1">
-                <a href={`tel:${order.phone}`} className="text-xs bg-blue-50 text-blue-700 px-3 py-1 rounded flex items-center gap-1 font-semibold">
-                  <Phone className="w-3 h-3" /> {order.phone}
-                </a>
-                <a
-                  href={`https://wa.me{order.phone}?text=नमस्ते ${order.customer_name}, आपका राशन ऑर्डर #${order.id} कन्फर्म हो गया है।`}
-                  target="_blank"
-                  className="text-xs bg-green-50 text-green-700 px-3 py-1 rounded font-semibold"
-                >
-                  WhatsApp मैसेज भेजें
-                </a>
-              </div>
-
-              {/* पर्ची की फोटो */}
-              {order.parchi_url && (
-                <div className="pt-2">
-                  <a href={order.parchi_url} target="_blank" className="text-xs text-yellow-700 underline flex items-center gap-1 font-semibold">
-                    <ExternalLink className="w-3 h-3" /> ग्राहक की पर्ची देखें
-                  </a>
-                </div>
-              )}
-
-              {/* ऑर्डर किए गए आइटम्स */}
-              {order.items && order.items.length > 0 && (
-                <div className="bg-gray-50 p-2 rounded text-xs space-y-1">
-                  {order.items.map((item, idx) => (
-                    <div key={idx} className="flex justify-between">
-                      <span>{item.name} ({item.unit}) x {item.qty}</span>
-                      <span>₹{item.selling_price * item.qty}</span>
+              return (
+                <div key={order.id} className="bg-white p-4 rounded-lg shadow-sm border space-y-2">
+                  <div className="flex justify-between items-start gap-2">
+                    <div>
+                      <span className="text-xs font-bold bg-gray-100 px-2 py-0.5 rounded">
+                        ऑर्डर #{order.id}
+                      </span>
+                      <h3 className="font-bold text-gray-800 mt-1">{order.customer_name}</h3>
+                      <p className="text-xs text-gray-600">{order.address}</p>
                     </div>
-                  ))}
-                  <div className="border-t pt-1 font-bold flex justify-between text-sm">
-                    <span>कुल बिल:</span>
-                    <span>₹{order.total_amount}</span>
+                    <select
+                      value={order.status || "Pending"}
+                      onChange={(e) => updateOrderStatus(order.id, e.target.value)}
+                      className={`text-xs font-bold p-1.5 rounded border ${
+                        order.status === "Delivered"
+                          ? "bg-green-100 text-green-800"
+                          : order.status === "Packed"
+                          ? "bg-blue-100 text-blue-800"
+                          : "bg-yellow-100 text-yellow-800"
+                      }`}
+                    >
+                      <option value="Pending">Pending</option>
+                      <option value="Packed">Packed</option>
+                      <option value="Delivered">Delivered</option>
+                    </select>
                   </div>
+
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <a
+                      href={`tel:${cleanPhone}`}
+                      className="text-xs bg-blue-50 text-blue-700 px-3 py-1.5 rounded flex items-center gap-1 font-semibold"
+                    >
+                      <Phone className="w-3 h-3" /> {order.phone}
+                    </a>
+                    <a
+                      href={`https://wa.me/91${cleanPhone}?text=${waText}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs bg-green-50 text-green-700 px-3 py-1.5 rounded font-semibold"
+                    >
+                      WhatsApp मैसेज भेजें
+                    </a>
+                  </div>
+
+                  {order.parchi_url && (
+                    <div className="pt-1">
+                      <a
+                        href={order.parchi_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs text-yellow-700 underline flex items-center gap-1 font-semibold"
+                      >
+                        <ExternalLink className="w-3 h-3" /> ग्राहक की पर्ची देखें
+                      </a>
+                    </div>
+                  )}
+
+                  {order.items && order.items.length > 0 && (
+                    <div className="bg-gray-50 p-2.5 rounded text-xs space-y-1">
+                      {order.items.map((item, idx) => (
+                        <div key={idx} className="flex justify-between">
+                          <span>
+                            {item.name} ({item.unit}) × {item.qty}
+                          </span>
+                          <span>₹{item.selling_price * item.qty}</span>
+                        </div>
+                      ))}
+                      <div className="border-t pt-1 font-bold flex justify-between text-sm">
+                        <span>कुल बिल:</span>
+                        <span>₹{order.total_amount}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          ))}
+              );
+            })
+          )}
         </div>
       ) : (
-        /* नया सामान जोड़ने और स्टॉक बदलने का सेक्शन */
         <div className="p-4 space-y-6">
           <form onSubmit={addProduct} className="bg-white p-4 rounded-lg shadow-sm border space-y-3">
             <h2 className="font-bold text-sm text-gray-800">+ नया सामान जोड़ें</h2>
-            <input required placeholder="सामान का नाम (उदा. बासमती चावल)" value={newName} onChange={(e) => setNewName(e.target.value)} className="w-full border p-2 rounded text-sm" />
+            <input
+              required
+              placeholder="सामान का नाम (उदा. बासमती चावल)"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              className="w-full border p-2 rounded text-sm"
+            />
             <div className="grid grid-cols-2 gap-2">
-              <input required placeholder="कैटेगरी (राशन, मसाले)" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} className="border p-2 rounded text-sm" />
-              <input required placeholder="वजन (1 kg, 500 g)" value={newUnit} onChange={(e) => setNewUnit(e.target.value)} className="border p-2 rounded text-sm" />
-              <input required type="number" placeholder="MRP (₹)" value={newMrp} onChange={(e) => setNewMrp(e.target.value)} className="border p-2 rounded text-sm" />
-              <input required type="number" placeholder="आपका रेट (₹)" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} className="border p-2 rounded text-sm" />
+              <input
+                required
+                placeholder="कैटेगरी (राशन, मसाले)"
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value)}
+                className="border p-2 rounded text-sm"
+              />
+              <input
+                required
+                placeholder="वजन (1 kg, 500 g)"
+                value={newUnit}
+                onChange={(e) => setNewUnit(e.target.value)}
+                className="border p-2 rounded text-sm"
+              />
+              <input
+                required
+                type="number"
+                placeholder="MRP (₹)"
+                value={newMrp}
+                onChange={(e) => setNewMrp(e.target.value)}
+                className="border p-2 rounded text-sm"
+              />
+              <input
+                required
+                type="number"
+                placeholder="आपका रेट (₹)"
+                value={newPrice}
+                onChange={(e) => setNewPrice(e.target.value)}
+                className="border p-2 rounded text-sm"
+              />
             </div>
-            <button type="submit" className="w-full bg-green-600 text-white py-2 rounded font-bold text-sm">लिस्ट में जोड़ें</button>
+            <input
+              type="url"
+              placeholder="फोटो का लिंक (Image URL - वैकल्पिक)"
+              value={newImageUrl}
+              onChange={(e) => setNewImageUrl(e.target.value)}
+              className="w-full border p-2 rounded text-sm"
+            />
+            <button type="submit" className="w-full bg-green-600 hover:bg-green-700 text-white py-2.5 rounded font-bold text-sm">
+              लिस्ट में जोड़ें
+            </button>
           </form>
 
           <div className="space-y-2">
             {products.map((p) => (
-              <div key={p.id} className="bg-white p-3 rounded border flex justify-between items-center">
+              <div key={p.id} className="bg-white p-3 rounded border flex justify-between items-center gap-2">
                 <div>
-                  <p className="font-semibold text-sm">{p.name} ({p.unit})</p>
-                  <p className="text-xs text-gray-500">रेट: ₹{p.selling_price} (MRP: ₹{p.mrp})</p>
+                  <p className="font-semibold text-sm">
+                    {p.name} ({p.unit})
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    रेट: ₹{p.selling_price} (MRP: ₹{p.mrp})
+                  </p>
                 </div>
-                <button
-                  onClick={() => toggleStock(p.id, p.in_stock)}
-                  className={`text-xs px-3 py-1 rounded font-bold ${p.in_stock ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
-                >
-                  {p.in_stock ? "In Stock" : "Out of Stock"}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => toggleStock(p.id, p.in_stock)}
+                    className={`text-xs px-3 py-1 rounded font-bold ${
+                      p.in_stock ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                    }`}
+                  >
+                    {p.in_stock ? "In Stock" : "Out of Stock"}
+                  </button>
+                  <button
+                    onClick={() => deleteProduct(p.id, p.name)}
+                    className="p-1.5 text-red-500 hover:bg-red-50 rounded"
+                    title="हटाएं"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
