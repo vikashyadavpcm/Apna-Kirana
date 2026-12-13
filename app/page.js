@@ -35,6 +35,44 @@ const CATEGORY_ICONS = {
   "पूजा सामग्री": "🪔",
 };
 
+function getProductImage(item) {
+  if (item?.image_url) return item.image_url;
+  const n = (item?.name || "").toLowerCase();
+  if (n.includes("आटा") || n.includes("atta")) return "/products/atta.jpg";
+  if (n.includes("चावल") || n.includes("rice") || n.includes("बासमती")) return "/products/rice.jpg";
+  if (n.includes("बेसन") || n.includes("besan")) return "/products/besan.jpg";
+  if (n.includes("सूजी") || n.includes("रवा") || n.includes("suji")) return "/products/suji.jpg";
+  if (n.includes("चाय") || n.includes("tea")) return "/products/tea.jpg";
+  if (n.includes("चीनी") || n.includes("sugar")) return "/products/sugar.jpg";
+  if (n.includes("कॉफी") || n.includes("coffee")) return "/products/coffee.jpg";
+  if (n.includes("मैगी") || n.includes("नूडल्स") || n.includes("maggi") || n.includes("noodles")) return "/products/noodles.jpg";
+  if (n.includes("दूध") || n.includes("milk")) return "/products/milk.jpg";
+  if (n.includes("बटर") || n.includes("मक्खन") || n.includes("butter")) return "/products/butter.jpg";
+  if (n.includes("दही") || n.includes("dahi") || n.includes("curd")) return "/products/dahi.jpg";
+  if (n.includes("पनीर") || n.includes("paneer")) return "/products/paneer.jpg";
+  if (n.includes("घी") || n.includes("ghee")) return "/products/ghee.jpg";
+  if (n.includes("सरसों") || n.includes("mustard")) return "/products/mustard-oil.jpg";
+  if (n.includes("सोयाबीन") || n.includes("रिफाइंड") || n.includes("soybean")) return "/products/soybean-oil.jpg";
+  if (n.includes("चना") || n.includes("chana")) return "/products/chana-dal.jpg";
+  if (n.includes("तूर") || n.includes("अरहर") || n.includes("toor") || n.includes("arhar")) return "/products/toor-dal.jpg";
+  if (n.includes("मूंग") || n.includes("moong")) return "/products/moong-dal.jpg";
+  if (n.includes("राजमा") || n.includes("rajma")) return "/products/rajma.jpg";
+  if (n.includes("अगरबत्ती") || n.includes("agarbatti")) return "/products/agarbatti.jpg";
+  if (n.includes("कपूर") || n.includes("kapoor") || n.includes("camphor")) return "/products/kapoor.jpg";
+  if (n.includes("बिस्कुट") || n.includes("पार्ले") || n.includes("biscuit") || n.includes("parle")) return "/products/biscuits.jpg";
+  if (n.includes("चिप्स") || n.includes("लेज़") || n.includes("chips") || n.includes("lays")) return "/products/chips.jpg";
+  if (n.includes("भुजिया") || n.includes("नमकीन") || n.includes("bhujia")) return "/products/bhujia.jpg";
+  if (n.includes("नमक") || n.includes("salt")) return "/products/salt.jpg";
+  if (n.includes("धनिया") || n.includes("dhania") || n.includes("coriander")) return "/products/dhania.jpg";
+  if (n.includes("मिर्च") || n.includes("mirch") || n.includes("chilli")) return "/products/mirch.jpg";
+  if (n.includes("जीरा") || n.includes("jeera") || n.includes("cumin")) return "/products/jeera.jpg";
+  if (n.includes("हल्दी") || n.includes("haldi") || n.includes("turmeric")) return "/products/haldi.jpg";
+  if (n.includes("साबुन") || n.includes("डिटॉल") || n.includes("soap") || n.includes("dettol")) return "/products/soap.jpg";
+  if (n.includes("विम") || n.includes("बर्तन") || n.includes("vim") || n.includes("dish")) return "/products/dishwash.jpg";
+  if (n.includes("सर्फ") || n.includes("डिटर्जेंट") || n.includes("surf") || n.includes("detergent")) return "/products/detergent.jpg";
+  return null;
+}
+
 function getProductIcon(name = "", category = "") {
   const n = name.toLowerCase();
   if (n.includes("आटा") || n.includes("atta")) return "🌾";
@@ -535,9 +573,9 @@ export default function ZavikGroceryStore() {
                             key={prod.id}
                             className="aspect-square bg-white rounded-lg flex items-center justify-center overflow-hidden shadow-2xs"
                           >
-                            {prod.image_url ? (
+                            {getProductImage(prod) ? (
                               <img
-                                src={prod.image_url}
+                                src={getProductImage(prod)}
                                 alt={prod.name}
                                 className="w-full h-full object-contain p-0.5"
                               />
@@ -635,10 +673,10 @@ export default function ZavikGroceryStore() {
                           </span>
                         )}
 
-                        <div className="h-28 w-full bg-slate-50 rounded-xl flex items-center justify-center overflow-hidden mb-2">
-                          {item.image_url ? (
+                        <div className="h-28 w-full bg-white rounded-xl flex items-center justify-center overflow-hidden mb-2">
+                          {getProductImage(item) ? (
                             <img
-                              src={item.image_url}
+                              src={getProductImage(item)}
                               alt={item.name}
                               className="h-full w-full object-contain p-1"
                             />
