@@ -19,6 +19,9 @@ import {
   User,
   Sun,
   Moon,
+  Store,
+  Lock,
+  Bell,
 } from "lucide-react";
 
 export default function ProfileView({
@@ -38,6 +41,8 @@ export default function ProfileView({
   const [myOrders, setMyOrders] = useState([]);
   const [showOrders, setShowOrders] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
+  const [aboutSection, setAboutSection] = useState(null);
   const [theme, setTheme] = useState("light");
 
   useEffect(() => {
@@ -91,6 +96,103 @@ export default function ProfileView({
       navigator.clipboard?.writeText(window.location.origin);
       alert("ऐप का लिंक कॉपी हो गया है!");
     }
+  }
+
+  if (showAbout) {
+    return (
+      <div className="min-h-screen bg-slate-50 pb-12 font-sans">
+        <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
+          <button
+            onClick={() => {
+              setShowAbout(false);
+              setAboutSection(null);
+            }}
+            className="w-9 h-9 rounded-full bg-slate-50 border border-gray-200 flex items-center justify-center text-gray-800"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <h1 className="text-base font-extrabold text-gray-900">About Us</h1>
+        </div>
+
+        <div className="max-w-lg mx-auto bg-white mt-2 p-5 space-y-4 border-y border-gray-100">
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="text-2xl font-extrabold text-gray-900">About Us</h2>
+            <span className="text-sm font-semibold text-gray-500">v1.0.0</span>
+          </div>
+
+          <p className="text-sm text-gray-600 leading-relaxed">
+            <strong>Zavik</strong> (मिनटों में राशन, घर आंगन) अलवर का अपना तेज़ ऑनलाइन किराना और
+            ग्रॉसरी डिलीवरी प्लेटफॉर्म है। हमारा मकसद है कि आपको घर की रोज़मर्रा की ज़रूरत का
+            सामान—जैसे आटा, चावल, दालें, सरसों तेल, घी, मसाले, दूध-दही, बिस्कुट, स्नैक्स और
+            सफाई का सामान—बाज़ार से सस्ते रेट पर सीधे 20 से 30 मिनट में आपके घर आंगन तक मिले।
+          </p>
+
+          <p className="text-sm text-gray-600 leading-relaxed">
+            चाहे आप ऐप से सामान चुनें या अपनी हाथ से लिखी राशन की पर्ची (Slip) की फोटो भेजें,
+            Zavik आपकी हर छोटी-बड़ी ज़रूरत को आसान, तेज़ और भरोसेमंद बनाता है।
+          </p>
+
+          <p className="text-sm text-gray-600 leading-relaxed">
+            Zavik का संचालन और प्रबंधन स्थानीय <strong>Zavik Grocery Store (Alwar)</strong> द्वारा
+            किया जाता है।
+          </p>
+        </div>
+
+        <div className="max-w-lg mx-auto bg-white mt-3 divide-y border-y border-gray-100">
+          <div>
+            <button
+              onClick={() => setAboutSection(aboutSection === "privacy" ? null : "privacy")}
+              className="w-full px-5 py-4 flex items-center justify-between text-left text-base font-semibold text-gray-800"
+            >
+              <span>Privacy Policy</span>
+              <ChevronRight
+                className={`w-4 h-4 text-gray-400 transition ${
+                  aboutSection === "privacy" ? "rotate-90" : ""
+                }`}
+              />
+            </button>
+            {aboutSection === "privacy" && (
+              <div className="px-5 pb-4 text-xs text-gray-600 space-y-2 leading-relaxed">
+                <p>
+                  • Zavik केवल आपका नाम, मोबाइल नंबर, डिलीवरी पता, GPS लोकेशन और अपलोड की गई
+                  राशन की पर्ची का उपयोग आपके ऑर्डर की डिलीवरी के लिए करता है।
+                </p>
+                <p>
+                  • आपकी प्रोफाइल फोटो और पसंदीदा थीम आपके फोन में ही सुरक्षित रहती है। हम आपका
+                  कोई भी डेटा किसी तीसरे पक्ष को नहीं बेचते।
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <button
+              onClick={() => setAboutSection(aboutSection === "terms" ? null : "terms")}
+              className="w-full px-5 py-4 flex items-center justify-between text-left text-base font-semibold text-gray-800"
+            >
+              <span>Terms &amp; Conditions</span>
+              <ChevronRight
+                className={`w-4 h-4 text-gray-400 transition ${
+                  aboutSection === "terms" ? "rotate-90" : ""
+                }`}
+              />
+            </button>
+            {aboutSection === "terms" && (
+              <div className="px-5 pb-4 text-xs text-gray-600 space-y-2 leading-relaxed">
+                <p>
+                  • डिलीवरी सेवा अभी अलवर लोकल क्षेत्र में सुबह 7:00 बजे से रात 10:00 बजे तक उपलब्ध
+                  है। ₹199 से ऊपर के ऑर्डर पर डिलीवरी FREE है (₹199 से कम पर ₹20 शुल्क)।
+                </p>
+                <p>
+                  • पेमेंट Cash on Delivery (COD) या UPI द्वारा किया जा सकता है। गलत या खराब सामान
+                  मिलने पर डिलीवरी के 2 घंटे के अंदर बदलाव किया जा सकता है।
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -327,12 +429,45 @@ export default function ProfileView({
             <ChevronRight className="w-4 h-4 text-gray-400" />
           </button>
           <button
-            onClick={() => alert("Zavik — मिनटों में राशन, घर आंगन (अलवर लोकल ग्रॉसरी स्टोर)")}
+            onClick={() => setShowAbout(true)}
             className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
           >
             <span className="flex items-center gap-3 font-semibold">
               <Info className="w-4 h-4 text-teal-800" />
               About us
+            </span>
+            <ChevronRight className="w-4 h-4 text-gray-400" />
+          </button>
+          <button
+            onClick={() => alert("Zavik पर सामान बेचने के लिए स्टोर से संपर्क करें: 8741883697")}
+            className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
+          >
+            <span className="flex items-center gap-3 font-semibold">
+              <Store className="w-4 h-4 text-teal-800" />
+              Sell on Zavik
+            </span>
+            <ChevronRight className="w-4 h-4 text-gray-400" />
+          </button>
+          <button
+            onClick={() => {
+              setShowAbout(true);
+              setAboutSection("privacy");
+            }}
+            className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
+          >
+            <span className="flex items-center gap-3 font-semibold">
+              <Lock className="w-4 h-4 text-teal-800" />
+              Account privacy
+            </span>
+            <ChevronRight className="w-4 h-4 text-gray-400" />
+          </button>
+          <button
+            onClick={() => alert("ऑर्डर अपडेट्स और ऑफर्स के नोटिफिकेशन चालू हैं।")}
+            className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
+          >
+            <span className="flex items-center gap-3 font-semibold">
+              <Bell className="w-4 h-4 text-teal-800" />
+              Notification preferences
             </span>
             <ChevronRight className="w-4 h-4 text-gray-400" />
           </button>
@@ -355,9 +490,11 @@ export default function ProfileView({
           <ChevronRight className="w-4 h-4 text-gray-400" />
         </button>
 
-        <p className="text-center text-xs font-extrabold text-gray-400 pt-2">
-          Zavik v1.0 • मिनटों में राशन, घर आंगन
-        </p>
+        {/* Blinkit-Style Bottom Zavik Branding */}
+        <div className="pt-4 pb-2 text-center select-none">
+          <p className="text-3xl font-black tracking-tight text-gray-400/70">zavik</p>
+          <p className="text-xs font-bold text-gray-400">v1.0.0</p>
+        </div>
       </div>
     </div>
   );
