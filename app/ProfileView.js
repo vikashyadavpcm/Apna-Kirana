@@ -49,7 +49,7 @@ export default function ProfileView({
   const [showHelp, setShowHelp] = useState(false);
   const [showOffers, setShowOffers] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
-  const [aboutTab, setAboutTab] = useState(null); // "privacy" | "terms" | null
+  const [aboutTab, setAboutTab] = useState(null);
 
   // Touch Cropper States
   const [cropSrc, setCropSrc] = useState(null);
@@ -57,7 +57,7 @@ export default function ProfileView({
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const gestureRef = useRef({
-    mode: null, // "drag" | "pinch"
+    mode: null,
     startX: 0,
     startY: 0,
     startOffsetX: 0,
@@ -102,8 +102,8 @@ export default function ProfileView({
   }
 
   function handlePhotoUpload(e) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
@@ -117,6 +117,9 @@ export default function ProfileView({
         };
         img.src = reader.result;
       }
+    };
+    reader.onloadend = () => {
+      input.value = "";
     };
     reader.readAsDataURL(file);
   }
@@ -165,7 +168,10 @@ export default function ProfileView({
       if (gestureRef.current.startDist > 0) {
         const nextZoom = Math.min(
           4,
-          Math.max(1, gestureRef.current.startZoom * (dist / gestureRef.current.startDist))
+          Math.max(
+            1,
+            gestureRef.current.startZoom * (dist / gestureRef.current.startDist)
+          )
         );
         setZoom(nextZoom);
         setOffset((prev) => clampOffset(prev.x, prev.y, nextZoom));
@@ -284,7 +290,6 @@ export default function ProfileView({
     onBack();
   }
 
-  // About Us full-screen view
   if (showAbout) {
     return (
       <div className="min-h-screen bg-slate-50 text-gray-900 pb-12 font-sans">
@@ -407,7 +412,7 @@ export default function ProfileView({
           <ArrowLeft className="w-5 h-5" />
         </button>
 
-        <div className="relative w-24 h-24 mx-auto mt-2">
+        <label className="relative w-24 h-24 mx-auto mt-2 block cursor-pointer">
           <div className="w-24 h-24 rounded-full bg-white shadow-md overflow-hidden flex items-center justify-center border-2 border-amber-300">
             {userPhoto ? (
               <img
@@ -419,16 +424,16 @@ export default function ProfileView({
               <User className="w-12 h-12 text-teal-800" />
             )}
           </div>
-          <label className="cursor-pointer absolute bottom-0 right-0 bg-amber-400 text-teal-950 p-1.5 rounded-full shadow border border-white">
+          <span className="absolute bottom-0 right-0 bg-amber-400 text-teal-950 p-1.5 rounded-full shadow border border-white">
             <Camera className="w-4 h-4" />
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handlePhotoUpload}
-              className="hidden"
-            />
-          </label>
-        </div>
+          </span>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handlePhotoUpload}
+            className="hidden"
+          />
+        </label>
 
         <h1 className="text-xl font-black text-gray-900 mt-3">
           {userName || "Your account"}
@@ -756,9 +761,7 @@ export default function ProfileView({
             >
               <X className="w-5 h-5" />
             </button>
-            <h3 className="text-sm font-bold tracking-wide">
-              Move and Scale
-            </h3>
+            <h3 className="text-sm font-bold tracking-wide">Move and Scale</h3>
             <div className="w-10" />
           </div>
 
