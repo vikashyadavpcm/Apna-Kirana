@@ -689,7 +689,7 @@ export default function ProfileView({
                   Saved Address
                 </p>
                 <p className="text-[11px] text-gray-500 line-clamp-1">
-                  {selectedLoc || "Set your delivery location"}
+                  {typeof selectedLoc === "string" ? selectedLoc : selectedLoc?.label || "Set your delivery location"}
                 </p>
               </div>
             </div>
