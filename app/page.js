@@ -27,6 +27,8 @@ export default function BlinkitStyleStore() {
   const [address, setAddress] = useState("");
   const [parchiFile, setParchiFile] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("cod");
+  const STORE_UPI_ID = "8741883697-3@axl"; // 👈 Yahan apni asli UPI ID daalein
 
   useEffect(() => {
     fetchProducts();
@@ -77,6 +79,11 @@ export default function BlinkitStyleStore() {
     (sum, item) => sum + Math.max(0, item.mrp - item.selling_price) * item.qty,
     0
   );
+  const FREE_DELIVERY_LIMIT = 199;
+  const DELIVERY_CHARGE = 20;
+  const deliveryFee = totalAmount === 0 || totalAmount >= FREE_DELIVERY_LIMIT ? 0 : DELIVERY_CHARGE;
+  const grandTotal = totalAmount + deliveryFee;
+  const remainingForFree = Math.max(0, FREE_DELIVERY_LIMIT - totalAmount);
 
   async function handleOrder(e) {
     e.preventDefault();
@@ -104,7 +111,7 @@ export default function BlinkitStyleStore() {
       {
         customer_name: name.trim(),
         phone: phone.trim(),
-        address: address.trim(),
+        address: `${address.trim()} [${paymentMethod === "upi" ? "UPI Payment" : "Cash on Delivery"}]`,
         items: cartItems,
         total_amount: totalAmount,
         parchi_url: parchiUrl,
@@ -394,6 +401,50 @@ export default function BlinkitStyleStore() {
               onChange={(e) => setAddress(e.target.value)}
               className="w-full p-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-green-700"
             />
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-gray-700">पेमेंट का तरीका चुनें</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("cod")}
+                  className={`p-2.5 rounded-xl border text-xs font-bold ${
+                    paymentMethod === "cod"
+                      ? "border-green-700 bg-green-50 text-green-800"
+                      : "border-gray-200 text-gray-600"
+                  }`}
+                >
+                  💵 Cash on Delivery
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("upi")}
+                  className={`p-2.5 rounded-xl border text-xs font-bold ${
+                    paymentMethod === "upi"
+                      ? "border-green-700 bg-green-50 text-green-800"
+                      : "border-gray-200 text-gray-600"
+                  }`}
+                >
+                  📱 UPI (GPay / PhonePe)
+                </button>
+              </div>
+
+              {paymentMethod === "upi" && (
+                <div className="p-3 bg-yellow-50 border border-yellow-300 rounded-xl text-xs space-y-2">
+                  <p className="font-bold text-gray-800">
+                    UPI ID: <span className="select-all text-green-800">{STORE_UPI_ID}</span>
+                  </p>
+                  <a
+                    href={`upi://pay?pa=${STORE_UPI_ID}&pn=ApnaKirana&am=${grandTotal}&cu=INR`}
+                    className="block text-center bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-bold"
+                  >
+                    UPI ऐप से ₹{grandTotal} Pay करें
+                  </a>
+                  <p className="text-[11px] text-gray-600">
+                    पेमेंट करने के बाद नीचे "ऑर्डर कन्फर्म करें" बटन दबाएं।
+                  </p>
+                </div>
+              )}
+            </div>
 
             <button
               type="submit"

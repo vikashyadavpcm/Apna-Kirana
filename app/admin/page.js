@@ -1,4 +1,5 @@
 "use client";
+import { useState, useEffect, useRef } from "react";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -17,6 +18,33 @@ export default function AdminPanel() {
   const [password, setPassword] = useState("");
   const [tab, setTab] = useState("orders");
   const [refreshing, setRefreshing] = useState(false);
+  const prevOrderCount = useRef(null);
+
+  function playNewOrderSound() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [880, 1100].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.2, ctx.currentTime + i * 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.18 + 0.16);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.18);
+        osc.stop(ctx.currentTime + i * 0.18 + 0.16);
+      });
+    } catch {}
+  }
+
+  useEffect(() => {
+    if (!session) return;
+    const timer = setInterval(() => {
+      loadData();
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [session]);
 
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
@@ -56,7 +84,13 @@ export default function AdminPanel() {
       .from("orders")
       .select("*")
       .order("created_at", { ascending: false });
-    if (ord) setOrders(ord);
+    if (ord) {
+      if (prevOrderCount.current !== null && ord.length > prevOrderCount.current) {
+        playNewOrderSound();
+      }
+      prevOrderCount.current = ord.length;
+      setOrders(ord);
+    }
 
     const { data: prod } = await supabase
       .from("products")
