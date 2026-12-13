@@ -2,7 +2,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import {
-  Upload,
   Search,
   Plus,
   Minus,
@@ -11,9 +10,27 @@ import {
   Sparkles,
   ArrowLeft,
   ShoppingBag,
+  MapPin,
+  Contact,
+  Camera,
+  Image as ImageIcon,
 } from "lucide-react";
 
-export default function BlinkitStyleStore() {
+const CATEGORY_ICONS = {
+  "सभी": "🛒",
+  "राशन": "🌾",
+  "आटा और चावल": "🌾",
+  "दालें": "🥣",
+  "तेल और घी": "🫗",
+  "मसाले": "🌶️",
+  "डेयरी": "🥛",
+  "चाय और नाश्ता": "☕",
+  "सफाई और साबुन": "🧼",
+  "बिस्कुट और स्नैक्स": "🍪",
+  "पूजा सामग्री": "🪔",
+};
+
+export default function ZavikGroceryStore() {
   const [products, setProducts] = useState([]);
   const [fetching, setFetching] = useState(true);
   const [cart, setCart] = useState({});
@@ -25,7 +42,11 @@ export default function BlinkitStyleStore() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [locationLink, setLocationLink] = useState("");
+  const [locLoading, setLocLoading] = useState(false);
+
   const [parchiFile, setParchiFile] = useState(null);
+  const [parchiPreview, setParchiPreview] = useState(null);
   const [loading, setLoading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -69,6 +90,50 @@ export default function BlinkitStyleStore() {
       .order("id");
     if (data) setProducts(data);
     setFetching(false);
+  }
+
+  function handleParchiSelect(file) {
+    if (!file) return;
+    setParchiFile(file);
+    setParchiPreview(URL.createObjectURL(file));
+  }
+
+  function handleGetLocation() {
+    if (!navigator.geolocation) {
+      alert("आपका ब्राउज़र लोकेशन सपोर्ट नहीं करता, कृपया पता टाइप करें।");
+      return;
+    }
+    setLocLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        setLocationLink(`https://maps.google.com/?q=${latitude},${longitude}`);
+        setLocLoading(false);
+      },
+      () => {
+        setLocLoading(false);
+        alert("लोकेशन एक्सेस की अनुमति नहीं मिली। कृपया ब्राउज़र में Location Allow करें।");
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  async function handlePickContact() {
+    if (!("contacts" in navigator && "ContactsManager" in window)) {
+      alert("डायरेक्ट कॉन्टैक्ट पिकर केवल मोबाइल Chrome में चलता है। कृपया नाम और नंबर टाइप करें।");
+      return;
+    }
+    try {
+      const contacts = await navigator.contacts.select(["name", "tel"], { multiple: false });
+      if (contacts && contacts.length > 0) {
+        const c = contacts[0];
+        if (c.name?.[0]) setName(c.name[0]);
+        if (c.tel?.[0]) {
+          const digits = c.tel[0].replace(/\D/g, "").slice(-10);
+          setPhone(digits);
+        }
+      }
+    } catch {}
   }
 
   const addToCart = (product) => {
@@ -124,11 +189,15 @@ export default function BlinkitStyleStore() {
       }
     }
 
+    const fullAddress = `${address.trim()}${
+      locationLink ? ` | 📍 Map: ${locationLink}` : ""
+    } [${paymentMethod === "upi" ? "UPI Payment" : "Cash on Delivery"}]`;
+
     const { error } = await supabase.from("orders").insert([
       {
         customer_name: name.trim(),
         phone: phone.trim(),
-        address: `${address.trim()} [${paymentMethod === "upi" ? "UPI Payment" : "Cash on Delivery"}]`,
+        address: fullAddress,
         items: cartItems,
         total_amount: grandTotal,
         parchi_url: parchiUrl,
@@ -141,6 +210,8 @@ export default function BlinkitStyleStore() {
       setCart({});
       localStorage.removeItem("apna_kirana_cart");
       setParchiFile(null);
+      setParchiPreview(null);
+      setLocationLink("");
     } else {
       alert("ऑर्डर भेजने में समस्या आई, पुनः प्रयास करें।");
     }
@@ -156,19 +227,19 @@ export default function BlinkitStyleStore() {
 
   if (orderSuccess) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-green-50">
-        <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-sm border border-green-100">
-          <CheckCircle className="w-16 h-16 text-green-600 mx-auto mb-4" />
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-teal-50">
+        <div className="max-w-md w-full bg-white p-8 rounded-3xl shadow-md border border-teal-100">
+          <CheckCircle className="w-16 h-16 text-teal-700 mx-auto mb-4" />
           <h1 className="text-2xl font-extrabold text-gray-900">ऑर्डर कन्फर्म हो गया!</h1>
           <p className="text-sm text-gray-600 mt-2">
-            आपका राशन पैक हो रहा है। पेमेंट डिलीवरी के समय (Cash/UPI) करें।
+            Zavik टीम आपका राशन पैक कर रही है। मिनटों में आपके घर आंगन तक डिलीवरी होगी।
           </p>
           <button
             onClick={() => {
               setOrderSuccess(false);
               setShowCheckout(false);
             }}
-            className="mt-6 w-full bg-green-700 text-white px-6 py-3 rounded-xl font-bold shadow hover:bg-green-800"
+            className="mt-6 w-full bg-teal-800 text-white px-6 py-3 rounded-xl font-bold shadow hover:bg-teal-900"
           >
             और सामान खरीदें
           </button>
@@ -178,49 +249,53 @@ export default function BlinkitStyleStore() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-28 font-sans">
-      {/* Sticky Header */}
-      <header className="bg-gradient-to-b from-yellow-300 to-yellow-100 sticky top-0 z-20 shadow-sm">
+    <div className="min-h-screen bg-slate-50 pb-28 font-sans">
+      {/* Unique Zavik Teal & Gold Header */}
+      <header className="bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-800 text-white sticky top-0 z-20 shadow-md">
         <div className="max-w-6xl mx-auto p-4">
           <div className="flex justify-between items-center gap-2">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3">
               <img
                 src="/icon-192.png"
-                alt="Zavik Grocery Wala"
-                className="w-11 h-11 rounded-xl object-contain bg-white p-0.5 shadow-sm"
+                alt="Zavik"
+                className="w-12 h-12 rounded-2xl object-contain bg-white p-1 shadow-md"
               />
               <div>
-                <div className="flex items-center gap-1 text-xs font-extrabold text-gray-800 uppercase tracking-wide">
-                  <Clock className="w-3.5 h-3.5 text-green-700" /> 20-30 मिनट में डिलीवरी
+                <div className="flex items-center gap-1.5">
+                  <h1 className="text-2xl font-black tracking-tight text-white">Zavik</h1>
+                  <span className="bg-amber-400 text-teal-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <Clock className="w-3 h-3" /> 20 मिनट
+                  </span>
                 </div>
-                <h1 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight">
-                  अपना किराना <span className="text-green-700">एक्सप्रेस</span>
-                </h1>
+                <p className="text-xs font-semibold text-amber-300">
+                  मिनटों में राशन, घर आंगन
+                </p>
               </div>
             </div>
+
             <div className="flex items-center gap-2">
               {installPrompt && (
                 <button
                   onClick={handleInstallApp}
-                  className="bg-gray-900 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-sm"
+                  className="bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-extrabold px-3 py-1.5 rounded-full shadow"
                 >
-                  📲 ऐप डाउनलोड करें
+                  📲 ऐप इंस्टॉल करें
                 </button>
               )}
-              <span className="bg-green-700 text-white text-xs font-bold px-3 py-1.5 rounded-full">
-                अलवर लोकल
+              <span className="bg-white/15 border border-white/20 text-white text-[11px] font-bold px-3 py-1.5 rounded-full">
+                अलवर
               </span>
             </div>
           </div>
 
           <div className="mt-3 relative max-w-2xl">
-            <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-500" />
+            <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
             <input
               type="text"
-              placeholder='खोजें "आटा", "सरसों तेल", "दूध"...'
+              placeholder='Zavik पर खोजें "आटा", "सरसों तेल", "दूध", "मैगी"...'
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-white shadow-sm border border-gray-200 outline-none text-gray-800"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-white shadow-sm outline-none text-gray-900"
             />
           </div>
         </div>
@@ -229,33 +304,35 @@ export default function BlinkitStyleStore() {
       <main className="max-w-6xl mx-auto">
         {!showCheckout ? (
           <>
-            {/* Parchi Order Banner */}
-            <div className="mx-3 md:mx-4 mt-4 p-3.5 bg-white border border-yellow-400 rounded-xl flex items-center justify-between shadow-sm">
+            {/* Parchi Slip Order Card */}
+            <div className="mx-3 md:mx-4 mt-4 p-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 rounded-2xl flex items-center justify-between shadow-sm">
               <div>
-                <p className="font-extrabold text-sm text-gray-900 flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-yellow-500" /> पर्ची की फोटो से ऑर्डर करें
+                <p className="font-extrabold text-sm text-teal-950 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-amber-500" /> राशन की पर्ची से ऑर्डर करें
                 </p>
-                <p className="text-xs text-gray-500">लिस्ट लिखने की झंझट नहीं, सीधे फोटो भेजें</p>
+                <p className="text-xs text-gray-600 mt-0.5">
+                  कैमरा या गैलरी से पर्ची की फोटो भेजें
+                </p>
               </div>
               <button
                 onClick={() => setShowCheckout(true)}
-                className="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                className="bg-teal-800 hover:bg-teal-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
               >
-                <Upload className="w-3.5 h-3.5" /> अपलोड
+                <Camera className="w-4 h-4" /> पर्ची भेजें
               </button>
             </div>
 
             {/* Free Delivery Progress Bar */}
             {totalAmount > 0 && (
-              <div className="mx-3 md:mx-4 mt-3 p-3 bg-green-50 border border-green-200 rounded-xl">
-                <p className="text-xs font-bold text-green-800">
+              <div className="mx-3 md:mx-4 mt-3 p-3 bg-teal-50 border border-teal-200 rounded-xl">
+                <p className="text-xs font-bold text-teal-900">
                   {remainingForFree > 0
                     ? `🚚 ₹${remainingForFree} का सामान और जोड़ें और पाएं FREE डिलीवरी!`
                     : "🎉 बधाई हो! इस ऑर्डर पर FREE डिलीवरी अनलॉक हो गई है!"}
                 </p>
-                <div className="w-full bg-green-200 h-2 rounded-full mt-2 overflow-hidden">
+                <div className="w-full bg-teal-200 h-2 rounded-full mt-2 overflow-hidden">
                   <div
-                    className="bg-green-700 h-2 rounded-full transition-all duration-300"
+                    className="bg-teal-700 h-2 rounded-full transition-all duration-300"
                     style={{
                       width: `${Math.min(100, (totalAmount / FREE_DELIVERY_LIMIT) * 100)}%`,
                     }}
@@ -264,19 +341,22 @@ export default function BlinkitStyleStore() {
               </div>
             )}
 
-            {/* Category Filter Chips */}
-            <div className="flex gap-2 overflow-x-auto px-3 md:px-4 py-3">
+            {/* Blinkit-Style Visual Category Cards */}
+            <div className="flex gap-2.5 overflow-x-auto px-3 md:px-4 py-4">
               {categories.map((cat) => (
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
+                  className={`flex flex-col items-center min-w-[78px] p-2.5 rounded-2xl border transition ${
                     selectedCategory === cat
-                      ? "bg-green-700 text-white shadow-sm"
-                      : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-100"
+                      ? "bg-teal-800 text-white border-teal-800 shadow-md"
+                      : "bg-white text-gray-800 border-gray-200 hover:border-teal-300"
                   }`}
                 >
-                  {cat}
+                  <span className="text-2xl mb-1">{CATEGORY_ICONS[cat] || "🛍️"}</span>
+                  <span className="text-[11px] font-bold text-center leading-tight line-clamp-2">
+                    {cat}
+                  </span>
                 </button>
               ))}
             </div>
@@ -285,7 +365,7 @@ export default function BlinkitStyleStore() {
             {fetching ? (
               <div className="px-3 md:px-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                 {[...Array(6)].map((_, i) => (
-                  <div key={i} className="bg-white rounded-xl p-3 h-52 animate-pulse border border-gray-100" />
+                  <div key={i} className="bg-white rounded-2xl p-3 h-52 animate-pulse border border-gray-100" />
                 ))}
               </div>
             ) : filteredProducts.length === 0 ? (
@@ -296,7 +376,7 @@ export default function BlinkitStyleStore() {
                     setSearch("");
                     setSelectedCategory("सभी");
                   }}
-                  className="mt-3 text-xs font-bold text-green-700 underline"
+                  className="mt-3 text-xs font-bold text-teal-800 underline"
                 >
                   सभी सामान देखें
                 </button>
@@ -313,15 +393,15 @@ export default function BlinkitStyleStore() {
                   return (
                     <div
                       key={item.id}
-                      className="bg-white rounded-xl p-3 shadow-sm border border-gray-100 flex flex-col justify-between relative hover:shadow-md transition"
+                      className="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 flex flex-col justify-between relative hover:shadow-md transition"
                     >
                       {discount > 0 && (
-                        <span className="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded z-10">
+                        <span className="absolute top-2 left-2 bg-amber-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-md z-10">
                           {discount}% OFF
                         </span>
                       )}
 
-                      <div className="h-28 w-full bg-gray-50 rounded-lg flex items-center justify-center overflow-hidden mb-2">
+                      <div className="h-28 w-full bg-slate-50 rounded-xl flex items-center justify-center overflow-hidden mb-2">
                         {item.image_url ? (
                           <img
                             src={item.image_url}
@@ -329,7 +409,7 @@ export default function BlinkitStyleStore() {
                             className="h-full w-full object-contain p-1"
                           />
                         ) : (
-                          <span className="text-3xl">🛍️</span>
+                          <span className="text-3xl">{CATEGORY_ICONS[item.category] || "🛍️"}</span>
                         )}
                       </div>
 
@@ -351,12 +431,12 @@ export default function BlinkitStyleStore() {
                         {qty === 0 ? (
                           <button
                             onClick={() => addToCart(item)}
-                            className="border border-green-700 bg-green-50 text-green-700 px-3.5 py-1 rounded-lg text-xs font-extrabold hover:bg-green-100"
+                            className="border border-teal-700 bg-teal-50 text-teal-800 px-3.5 py-1 rounded-lg text-xs font-extrabold hover:bg-teal-100"
                           >
                             ADD
                           </button>
                         ) : (
-                          <div className="flex items-center gap-1.5 bg-green-700 text-white px-2 py-1 rounded-lg shadow-sm">
+                          <div className="flex items-center gap-1.5 bg-teal-800 text-white px-2 py-1 rounded-lg shadow-sm">
                             <button onClick={() => removeFromCart(item.id)}>
                               <Minus className="w-3.5 h-3.5" />
                             </button>
@@ -377,7 +457,7 @@ export default function BlinkitStyleStore() {
           /* Checkout Form */
           <form
             onSubmit={handleOrder}
-            className="max-w-lg mx-auto p-5 bg-white m-4 rounded-2xl shadow-sm border border-gray-100 space-y-4"
+            className="max-w-lg mx-auto p-5 bg-white m-4 rounded-3xl shadow-sm border border-gray-100 space-y-4"
           >
             <div className="flex items-center gap-2 border-b pb-3">
               <button
@@ -387,11 +467,11 @@ export default function BlinkitStyleStore() {
               >
                 <ArrowLeft className="w-4 h-4 text-gray-700" />
               </button>
-              <h2 className="font-extrabold text-gray-900">ऑर्डर पूरा करें</h2>
+              <h2 className="font-extrabold text-gray-900">Zavik ऑर्डर पूरा करें</h2>
             </div>
 
             {cartItems.length > 0 && (
-              <div className="bg-gray-50 p-3 rounded-xl space-y-2">
+              <div className="bg-slate-50 p-3.5 rounded-2xl space-y-2">
                 <p className="text-xs font-bold text-gray-700">आपका कार्ट ({totalQty} सामान)</p>
                 {cartItems.map((item) => (
                   <div key={item.id} className="flex justify-between items-center text-xs text-gray-700">
@@ -408,7 +488,7 @@ export default function BlinkitStyleStore() {
                   </div>
                   <div className="flex justify-between">
                     <span>डिलीवरी चार्ज</span>
-                    <span className={deliveryFee === 0 ? "text-green-700 font-bold" : ""}>
+                    <span className={deliveryFee === 0 ? "text-teal-700 font-bold" : ""}>
                       {deliveryFee === 0 ? "FREE" : `₹${deliveryFee}`}
                     </span>
                   </div>
@@ -418,54 +498,107 @@ export default function BlinkitStyleStore() {
                   <span>₹{grandTotal}</span>
                 </div>
                 {totalSavings > 0 && (
-                  <p className="text-[11px] font-bold text-green-700">
+                  <p className="text-[11px] font-bold text-teal-700">
                     🎉 इस ऑर्डर पर आपकी ₹{totalSavings} की बचत हो रही है!
                   </p>
                 )}
               </div>
             )}
 
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">
-                राशन की पर्ची अपलोड करें (वैकल्पिक)
+            {/* Camera & Gallery Parchi Slip Upload */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-gray-700">
+                राशन की पर्ची (Slip) अपलोड करें (वैकल्पिक)
               </label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => setParchiFile(e.target.files?.[0] || null)}
-                className="w-full text-xs text-gray-600 border border-dashed border-gray-300 rounded-xl p-2.5 bg-gray-50"
-              />
-              {parchiFile && (
-                <p className="text-[11px] text-green-700 font-semibold mt-1">
-                  चयनित: {parchiFile.name}
-                </p>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="cursor-pointer flex items-center justify-center gap-1.5 p-2.5 rounded-xl border border-teal-700 bg-teal-50 text-teal-800 text-xs font-bold">
+                  <Camera className="w-4 h-4" /> कैमरा से लें
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={(e) => handleParchiSelect(e.target.files?.[0])}
+                    className="hidden"
+                  />
+                </label>
+                <label className="cursor-pointer flex items-center justify-center gap-1.5 p-2.5 rounded-xl border border-gray-300 bg-gray-50 text-gray-700 text-xs font-bold">
+                  <ImageIcon className="w-4 h-4" /> गैलरी से चुनें
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleParchiSelect(e.target.files?.[0])}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+              {parchiPreview && (
+                <div className="mt-2 flex items-center gap-3 bg-teal-50 p-2 rounded-xl border border-teal-200">
+                  <img src={parchiPreview} alt="Parchi" className="w-12 h-12 rounded-lg object-cover" />
+                  <p className="text-[11px] text-teal-800 font-semibold truncate">
+                    ✅ पर्ची चुनी गई: {parchiFile?.name}
+                  </p>
+                </div>
               )}
             </div>
 
-            <input
-              type="text"
-              required
-              placeholder="आपका पूरा नाम"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full p-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-green-700"
-            />
-            <input
-              type="tel"
-              required
-              placeholder="10 अंकों का मोबाइल नंबर"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="w-full p-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-green-700"
-            />
-            <textarea
-              required
-              rows={3}
-              placeholder="पूरा पता (मकान नंबर, मोहल्ला / कॉलोनी, अलवर)"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              className="w-full p-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-green-700"
-            />
+            {/* Contact Access Button + Name & Phone */}
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                <span className="text-xs font-bold text-gray-700">ग्राहक की जानकारी</span>
+                <button
+                  type="button"
+                  onClick={handlePickContact}
+                  className="text-xs font-bold text-teal-800 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200 flex items-center gap-1"
+                >
+                  <Contact className="w-3.5 h-3.5" /> कॉन्टैक्ट से चुनें
+                </button>
+              </div>
+              <input
+                type="text"
+                required
+                placeholder="आपका पूरा नाम"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full p-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-teal-700"
+              />
+              <input
+                type="tel"
+                required
+                placeholder="10 अंकों का मोबाइल नंबर"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full p-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-teal-700"
+              />
+            </div>
+
+            {/* GPS Location Access + Address */}
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                <span className="text-xs font-bold text-gray-700">डिलीवरी पता</span>
+                <button
+                  type="button"
+                  onClick={handleGetLocation}
+                  disabled={locLoading}
+                  className="text-xs font-bold text-teal-800 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200 flex items-center gap-1"
+                >
+                  <MapPin className="w-3.5 h-3.5" />
+                  {locLoading ? "लोकेशन ले रहे हैं..." : "मेरी लोकेशन लें"}
+                </button>
+              </div>
+              {locationLink && (
+                <p className="text-[11px] font-bold text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg">
+                  ✅ आपकी GPS लोकेशन ऑर्डर के साथ जुड़ गई है!
+                </p>
+              )}
+              <textarea
+                required
+                rows={3}
+                placeholder="पूरा पता (मकान नंबर, मोहल्ला / कॉलोनी, अलवर)"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className="w-full p-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-teal-700"
+              />
+            </div>
 
             <div className="space-y-2">
               <p className="text-xs font-bold text-gray-700">पेमेंट का तरीका चुनें</p>
@@ -475,7 +608,7 @@ export default function BlinkitStyleStore() {
                   onClick={() => setPaymentMethod("cod")}
                   className={`p-2.5 rounded-xl border text-xs font-bold ${
                     paymentMethod === "cod"
-                      ? "border-green-700 bg-green-50 text-green-800"
+                      ? "border-teal-700 bg-teal-50 text-teal-900"
                       : "border-gray-200 text-gray-600"
                   }`}
                 >
@@ -486,7 +619,7 @@ export default function BlinkitStyleStore() {
                   onClick={() => setPaymentMethod("upi")}
                   className={`p-2.5 rounded-xl border text-xs font-bold ${
                     paymentMethod === "upi"
-                      ? "border-green-700 bg-green-50 text-green-800"
+                      ? "border-teal-700 bg-teal-50 text-teal-900"
                       : "border-gray-200 text-gray-600"
                   }`}
                 >
@@ -495,13 +628,13 @@ export default function BlinkitStyleStore() {
               </div>
 
               {paymentMethod === "upi" && (
-                <div className="p-3 bg-yellow-50 border border-yellow-300 rounded-xl text-xs space-y-2">
+                <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs space-y-2">
                   <p className="font-bold text-gray-800">
-                    UPI ID: <span className="select-all text-green-800">{STORE_UPI_ID}</span>
+                    UPI ID: <span className="select-all text-teal-900">{STORE_UPI_ID}</span>
                   </p>
                   <a
-                    href={`upi://pay?pa=${STORE_UPI_ID}&pn=ApnaKirana&am=${grandTotal}&cu=INR`}
-                    className="block text-center bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-bold"
+                    href={`upi://pay?pa=${STORE_UPI_ID}&pn=Zavik&am=${grandTotal}&cu=INR`}
+                    className="block text-center bg-teal-800 hover:bg-teal-900 text-white py-2 rounded-lg font-bold"
                   >
                     UPI ऐप से ₹{grandTotal} Pay करें
                   </a>
@@ -515,7 +648,7 @@ export default function BlinkitStyleStore() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-green-700 hover:bg-green-800 text-white py-3.5 rounded-xl font-extrabold text-sm shadow-md disabled:opacity-60"
+              className="w-full bg-teal-800 hover:bg-teal-900 text-white py-3.5 rounded-xl font-extrabold text-sm shadow-md disabled:opacity-60"
             >
               {loading
                 ? "ऑर्डर भेजा जा रहा है..."
@@ -532,20 +665,20 @@ export default function BlinkitStyleStore() {
         <div className="fixed bottom-3 left-0 right-0 px-3 z-30">
           <button
             onClick={() => setShowCheckout(true)}
-            className="max-w-md mx-auto w-full bg-green-700 hover:bg-green-800 text-white px-4 py-3 rounded-2xl shadow-lg flex items-center justify-between"
+            className="max-w-md mx-auto w-full bg-teal-800 hover:bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-lg flex items-center justify-between"
           >
             <div className="flex items-center gap-2.5 text-left">
-              <ShoppingBag className="w-5 h-5" />
+              <ShoppingBag className="w-5 h-5 text-amber-300" />
               <div>
                 <p className="text-xs font-extrabold">
                   {totalQty} सामान • ₹{grandTotal}
                 </p>
                 {totalSavings > 0 && (
-                  <p className="text-[10px] text-green-100">₹{totalSavings} की बचत</p>
+                  <p className="text-[10px] text-amber-200">₹{totalSavings} की बचत</p>
                 )}
               </div>
             </div>
-            <span className="text-xs font-extrabold bg-green-800 px-3 py-1.5 rounded-xl">
+            <span className="text-xs font-extrabold bg-amber-400 text-teal-950 px-3 py-1.5 rounded-xl">
               कार्ट देखें →
             </span>
           </button>

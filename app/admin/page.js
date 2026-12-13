@@ -17,6 +17,18 @@ export default function AdminPanel() {
   const [password, setPassword] = useState("");
   const [tab, setTab] = useState("orders");
   const [refreshing, setRefreshing] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+
+  const [orders, setOrders] = useState([]);
+  const [products, setProducts] = useState([]);
+
+  const [newName, setNewName] = useState("");
+  const [newCategory, setNewCategory] = useState("आटा और चावल");
+  const [newUnit, setNewUnit] = useState("1 kg");
+  const [newMrp, setNewMrp] = useState("");
+  const [newPrice, setNewPrice] = useState("");
+  const [newImageUrl, setNewImageUrl] = useState("");
+
   const prevOrderCount = useRef(null);
 
   function playNewOrderSound() {
@@ -38,6 +50,20 @@ export default function AdminPanel() {
   }
 
   useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      if (session) loadData();
+    });
+
+    const handler = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
+
+  useEffect(() => {
     if (!session) return;
     const timer = setInterval(() => {
       loadData();
@@ -45,22 +71,12 @@ export default function AdminPanel() {
     return () => clearInterval(timer);
   }, [session]);
 
-  const [orders, setOrders] = useState([]);
-  const [products, setProducts] = useState([]);
-
-  const [newName, setNewName] = useState("");
-  const [newCategory, setNewCategory] = useState("राशन");
-  const [newUnit, setNewUnit] = useState("1 kg");
-  const [newMrp, setNewMrp] = useState("");
-  const [newPrice, setNewPrice] = useState("");
-  const [newImageUrl, setNewImageUrl] = useState("");
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (session) loadData();
-    });
-  }, []);
+  async function handleInstallAdminApp() {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === "accepted") setInstallPrompt(null);
+  }
 
   async function handleLogin(e) {
     e.preventDefault();
@@ -144,9 +160,9 @@ export default function AdminPanel() {
 
   if (!session) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
-        <form onSubmit={handleLogin} className="bg-white p-6 rounded-xl shadow-md w-full max-w-sm space-y-4">
-          <h1 className="text-xl font-bold text-center text-gray-800">स्टोर एडमिन लॉगिन 🔐</h1>
+      <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
+        <form onSubmit={handleLogin} className="bg-white p-6 rounded-2xl shadow-md w-full max-w-sm space-y-4">
+          <h1 className="text-xl font-bold text-center text-gray-800">Zavik एडमिन लॉगिन 🔐</h1>
           <input
             required
             type="email"
@@ -163,7 +179,7 @@ export default function AdminPanel() {
             onChange={(e) => setPassword(e.target.value)}
             className="w-full border p-2.5 rounded-lg text-sm"
           />
-          <button type="submit" className="w-full bg-green-600 text-white py-2.5 rounded-lg font-bold">
+          <button type="submit" className="w-full bg-teal-800 text-white py-2.5 rounded-lg font-bold">
             लॉगिन करें
           </button>
         </form>
@@ -172,13 +188,21 @@ export default function AdminPanel() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 max-w-3xl mx-auto pb-10">
-      <div className="bg-gray-900 text-white p-4 flex justify-between items-center sticky top-0 z-20">
-        <h1 className="font-bold text-lg">किराना एडमिन पैनल</h1>
+    <div className="min-h-screen bg-slate-50 max-w-3xl mx-auto pb-10">
+      <div className="bg-teal-900 text-white p-4 flex justify-between items-center sticky top-0 z-20">
+        <h1 className="font-bold text-lg">Zavik Partner (Admin)</h1>
         <div className="flex items-center gap-2">
+          {installPrompt && (
+            <button
+              onClick={handleInstallAdminApp}
+              className="text-xs bg-amber-400 text-teal-950 font-bold px-3 py-1.5 rounded"
+            >
+              📲 Admin App
+            </button>
+          )}
           <button
             onClick={loadData}
-            className="text-xs bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded flex items-center gap-1"
+            className="text-xs bg-teal-800 hover:bg-teal-700 px-3 py-1.5 rounded flex items-center gap-1"
           >
             <RefreshCw className={`w-3 h-3 ${refreshing ? "animate-spin" : ""}`} /> रिफ्रेश
           </button>
@@ -195,7 +219,7 @@ export default function AdminPanel() {
         <button
           onClick={() => setTab("orders")}
           className={`flex-1 py-3 font-semibold text-sm flex items-center justify-center gap-2 ${
-            tab === "orders" ? "border-b-2 border-green-600 text-green-600" : "text-gray-500"
+            tab === "orders" ? "border-b-2 border-teal-700 text-teal-800" : "text-gray-500"
           }`}
         >
           <ClipboardList className="w-4 h-4" /> ऑर्डर्स ({orders.length})
@@ -203,7 +227,7 @@ export default function AdminPanel() {
         <button
           onClick={() => setTab("products")}
           className={`flex-1 py-3 font-semibold text-sm flex items-center justify-center gap-2 ${
-            tab === "products" ? "border-b-2 border-green-600 text-green-600" : "text-gray-500"
+            tab === "products" ? "border-b-2 border-teal-700 text-teal-800" : "text-gray-500"
           }`}
         >
           <Package className="w-4 h-4" /> सामान मैनेज करें ({products.length})
@@ -218,11 +242,12 @@ export default function AdminPanel() {
             orders.map((order) => {
               const cleanPhone = (order.phone || "").replace(/\D/g, "").slice(-10);
               const waText = encodeURIComponent(
-                `नमस्ते ${order.customer_name}, आपका राशन ऑर्डर #${order.id} (₹${order.total_amount}) कन्फर्म हो गया है।`
+                `नमस्ते ${order.customer_name}, आपका Zavik राशन ऑर्डर #${order.id} (₹${order.total_amount}) कन्फर्म हो गया है।`
               );
+              const mapUrl = order.address?.match(/https:\/\/maps\.google\.com\/\?q=[^\s\]]+/)?.[0];
 
               return (
-                <div key={order.id} className="bg-white p-4 rounded-lg shadow-sm border space-y-2">
+                <div key={order.id} className="bg-white p-4 rounded-xl shadow-sm border space-y-2">
                   <div className="flex justify-between items-start gap-2">
                     <div>
                       <span className="text-xs font-bold bg-gray-100 px-2 py-0.5 rounded">
@@ -263,6 +288,16 @@ export default function AdminPanel() {
                     >
                       WhatsApp मैसेज भेजें
                     </a>
+                    {mapUrl && (
+                      <a
+                        href={mapUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs bg-amber-50 text-amber-800 px-3 py-1.5 rounded font-semibold"
+                      >
+                        🗺️ Maps खोलें
+                      </a>
+                    )}
                   </div>
 
                   {order.parchi_url && (
@@ -271,7 +306,7 @@ export default function AdminPanel() {
                         href={order.parchi_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs text-yellow-700 underline flex items-center gap-1 font-semibold"
+                        className="text-xs text-amber-700 underline flex items-center gap-1 font-semibold"
                       >
                         <ExternalLink className="w-3 h-3" /> ग्राहक की पर्ची देखें
                       </a>
@@ -279,7 +314,7 @@ export default function AdminPanel() {
                   )}
 
                   {order.items && order.items.length > 0 && (
-                    <div className="bg-gray-50 p-2.5 rounded text-xs space-y-1">
+                    <div className="bg-slate-50 p-2.5 rounded text-xs space-y-1">
                       {order.items.map((item, idx) => (
                         <div key={idx} className="flex justify-between">
                           <span>
@@ -301,7 +336,7 @@ export default function AdminPanel() {
         </div>
       ) : (
         <div className="p-4 space-y-6">
-          <form onSubmit={addProduct} className="bg-white p-4 rounded-lg shadow-sm border space-y-3">
+          <form onSubmit={addProduct} className="bg-white p-4 rounded-xl shadow-sm border space-y-3">
             <h2 className="font-bold text-sm text-gray-800">+ नया सामान जोड़ें</h2>
             <input
               required
@@ -313,7 +348,7 @@ export default function AdminPanel() {
             <div className="grid grid-cols-2 gap-2">
               <input
                 required
-                placeholder="कैटेगरी (राशन, मसाले)"
+                placeholder="कैटेगरी (आटा और चावल, मसाले)"
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value)}
                 className="border p-2 rounded text-sm"
@@ -349,7 +384,7 @@ export default function AdminPanel() {
               onChange={(e) => setNewImageUrl(e.target.value)}
               className="w-full border p-2 rounded text-sm"
             />
-            <button type="submit" className="w-full bg-green-600 hover:bg-green-700 text-white py-2.5 rounded font-bold text-sm">
+            <button type="submit" className="w-full bg-teal-800 hover:bg-teal-900 text-white py-2.5 rounded font-bold text-sm">
               लिस्ट में जोड़ें
             </button>
           </form>
