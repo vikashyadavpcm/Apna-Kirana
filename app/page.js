@@ -28,7 +28,9 @@ export default function BlinkitStyleStore() {
   const [parchiFile, setParchiFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("cod");
-  const STORE_UPI_ID = "8741883697-3@axl"; // 👈 Yahan apni asli UPI ID daalein
+  const [installPrompt, setInstallPrompt] = useState(null);
+
+  const STORE_UPI_ID = "8741883697-3@axl";
 
   useEffect(() => {
     fetchProducts();
@@ -38,11 +40,25 @@ export default function BlinkitStyleStore() {
         setCart(JSON.parse(savedCart));
       } catch {}
     }
+
+    const handler = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
   useEffect(() => {
     localStorage.setItem("apna_kirana_cart", JSON.stringify(cart));
   }, [cart]);
+
+  async function handleInstallApp() {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === "accepted") setInstallPrompt(null);
+  }
 
   async function fetchProducts() {
     setFetching(true);
@@ -79,6 +95,7 @@ export default function BlinkitStyleStore() {
     (sum, item) => sum + Math.max(0, item.mrp - item.selling_price) * item.qty,
     0
   );
+
   const FREE_DELIVERY_LIMIT = 199;
   const DELIVERY_CHARGE = 20;
   const deliveryFee = totalAmount === 0 || totalAmount >= FREE_DELIVERY_LIMIT ? 0 : DELIVERY_CHARGE;
@@ -113,7 +130,7 @@ export default function BlinkitStyleStore() {
         phone: phone.trim(),
         address: `${address.trim()} [${paymentMethod === "upi" ? "UPI Payment" : "Cash on Delivery"}]`,
         items: cartItems,
-        total_amount: totalAmount,
+        total_amount: grandTotal,
         parchi_url: parchiUrl,
       },
     ]);
@@ -165,7 +182,7 @@ export default function BlinkitStyleStore() {
       {/* Sticky Header */}
       <header className="bg-gradient-to-b from-yellow-300 to-yellow-100 sticky top-0 z-20 shadow-sm">
         <div className="max-w-6xl mx-auto p-4">
-          <div className="flex justify-between items-center gap-4">
+          <div className="flex justify-between items-center gap-2">
             <div>
               <div className="flex items-center gap-1 text-xs font-extrabold text-gray-800 uppercase tracking-wide">
                 <Clock className="w-3.5 h-3.5 text-green-700" /> 20-30 मिनट में डिलीवरी
@@ -174,9 +191,19 @@ export default function BlinkitStyleStore() {
                 अपना किराना <span className="text-green-700">एक्सप्रेस</span>
               </h1>
             </div>
-            <span className="bg-green-700 text-white text-xs font-bold px-3 py-1.5 rounded-full">
-              अलवर लोकल
-            </span>
+            <div className="flex items-center gap-2">
+              {installPrompt && (
+                <button
+                  onClick={handleInstallApp}
+                  className="bg-gray-900 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-sm"
+                >
+                  📲 ऐप डाउनलोड करें
+                </button>
+              )}
+              <span className="bg-green-700 text-white text-xs font-bold px-3 py-1.5 rounded-full">
+                अलवर लोकल
+              </span>
+            </div>
           </div>
 
           <div className="mt-3 relative max-w-2xl">
@@ -210,6 +237,25 @@ export default function BlinkitStyleStore() {
                 <Upload className="w-3.5 h-3.5" /> अपलोड
               </button>
             </div>
+
+            {/* Free Delivery Progress Bar */}
+            {totalAmount > 0 && (
+              <div className="mx-3 md:mx-4 mt-3 p-3 bg-green-50 border border-green-200 rounded-xl">
+                <p className="text-xs font-bold text-green-800">
+                  {remainingForFree > 0
+                    ? `🚚 ₹${remainingForFree} का सामान और जोड़ें और पाएं FREE डिलीवरी!`
+                    : "🎉 बधाई हो! इस ऑर्डर पर FREE डिलीवरी अनलॉक हो गई है!"}
+                </p>
+                <div className="w-full bg-green-200 h-2 rounded-full mt-2 overflow-hidden">
+                  <div
+                    className="bg-green-700 h-2 rounded-full transition-all duration-300"
+                    style={{
+                      width: `${Math.min(100, (totalAmount / FREE_DELIVERY_LIMIT) * 100)}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Category Filter Chips */}
             <div className="flex gap-2 overflow-x-auto px-3 md:px-4 py-3">
@@ -348,9 +394,21 @@ export default function BlinkitStyleStore() {
                     <span className="font-bold">₹{item.selling_price * item.qty}</span>
                   </div>
                 ))}
+                <div className="border-t pt-2 space-y-1 text-xs text-gray-600">
+                  <div className="flex justify-between">
+                    <span>सामान का कुल</span>
+                    <span>₹{totalAmount}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>डिलीवरी चार्ज</span>
+                    <span className={deliveryFee === 0 ? "text-green-700 font-bold" : ""}>
+                      {deliveryFee === 0 ? "FREE" : `₹${deliveryFee}`}
+                    </span>
+                  </div>
+                </div>
                 <div className="border-t pt-2 flex justify-between font-extrabold text-sm text-gray-900">
-                  <span>कुल राशि (Cash/UPI)</span>
-                  <span>₹{totalAmount}</span>
+                  <span>कुल देय राशि</span>
+                  <span>₹{grandTotal}</span>
                 </div>
                 {totalSavings > 0 && (
                   <p className="text-[11px] font-bold text-green-700">
@@ -401,6 +459,7 @@ export default function BlinkitStyleStore() {
               onChange={(e) => setAddress(e.target.value)}
               className="w-full p-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-green-700"
             />
+
             <div className="space-y-2">
               <p className="text-xs font-bold text-gray-700">पेमेंट का तरीका चुनें</p>
               <div className="grid grid-cols-2 gap-2">
@@ -451,7 +510,11 @@ export default function BlinkitStyleStore() {
               disabled={loading}
               className="w-full bg-green-700 hover:bg-green-800 text-white py-3.5 rounded-xl font-extrabold text-sm shadow-md disabled:opacity-60"
             >
-              {loading ? "ऑर्डर भेजा जा रहा है..." : "ऑर्डर कन्फर्म करें (Cash on Delivery)"}
+              {loading
+                ? "ऑर्डर भेजा जा रहा है..."
+                : paymentMethod === "upi"
+                ? "ऑर्डर कन्फर्म करें (UPI)"
+                : "ऑर्डर कन्फर्म करें (Cash on Delivery)"}
             </button>
           </form>
         )}
@@ -468,7 +531,7 @@ export default function BlinkitStyleStore() {
               <ShoppingBag className="w-5 h-5" />
               <div>
                 <p className="text-xs font-extrabold">
-                  {totalQty} सामान • ₹{totalAmount}
+                  {totalQty} सामान • ₹{grandTotal}
                 </p>
                 {totalSavings > 0 && (
                   <p className="text-[10px] text-green-100">₹{totalSavings} की बचत</p>
