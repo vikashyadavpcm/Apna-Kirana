@@ -183,13 +183,20 @@ export default function BlinkitStyleStore() {
       <header className="bg-gradient-to-b from-yellow-300 to-yellow-100 sticky top-0 z-20 shadow-sm">
         <div className="max-w-6xl mx-auto p-4">
           <div className="flex justify-between items-center gap-2">
-            <div>
-              <div className="flex items-center gap-1 text-xs font-extrabold text-gray-800 uppercase tracking-wide">
-                <Clock className="w-3.5 h-3.5 text-green-700" /> 20-30 मिनट में डिलीवरी
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/icon-192.png"
+                alt="Zavik Grocery Wala"
+                className="w-11 h-11 rounded-xl object-contain bg-white p-0.5 shadow-sm"
+              />
+              <div>
+                <div className="flex items-center gap-1 text-xs font-extrabold text-gray-800 uppercase tracking-wide">
+                  <Clock className="w-3.5 h-3.5 text-green-700" /> 20-30 मिनट में डिलीवरी
+                </div>
+                <h1 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight">
+                  अपना किराना <span className="text-green-700">एक्सप्रेस</span>
+                </h1>
               </div>
-              <h1 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight">
-                अपना किराना <span className="text-green-700">एक्सप्रेस</span>
-              </h1>
             </div>
             <div className="flex items-center gap-2">
               {installPrompt && (
