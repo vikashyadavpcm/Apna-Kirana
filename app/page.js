@@ -6,7 +6,6 @@ import {
   Plus,
   Minus,
   CheckCircle,
-  Clock,
   Sparkles,
   ArrowLeft,
   ShoppingBag,
@@ -14,6 +13,10 @@ import {
   Contact,
   Camera,
   Image as ImageIcon,
+  Home,
+  LayoutGrid,
+  FileText,
+  ChevronDown,
 } from "lucide-react";
 
 const CATEGORY_ICONS = {
@@ -30,6 +33,35 @@ const CATEGORY_ICONS = {
   "पूजा सामग्री": "🪔",
 };
 
+function getProductIcon(name = "", category = "") {
+  const n = name.toLowerCase();
+  if (n.includes("आटा") || n.includes("atta")) return "🌾";
+  if (n.includes("चावल") || n.includes("rice")) return "🍚";
+  if (n.includes("बेसन") || n.includes("सूजी")) return "🥣";
+  if (n.includes("दाल") || n.includes("dal") || n.includes("राजमा")) return "🫘";
+  if (n.includes("तेल") || n.includes("oil")) return "🫗";
+  if (n.includes("घी") || n.includes("ghee") || n.includes("बटर") || n.includes("मक्खन")) return "🧈";
+  if (n.includes("नमक") || n.includes("salt")) return "🧂";
+  if (n.includes("हल्दी") || n.includes("मिर्च") || n.includes("धनिया")) return "🌶️";
+  if (n.includes("जीरा")) return "🌿";
+  if (n.includes("दूध") || n.includes("milk")) return "🥛";
+  if (n.includes("दही")) return "🥣";
+  if (n.includes("पनीर")) return "🧀";
+  if (n.includes("चाय") || n.includes("tea")) return "🍵";
+  if (n.includes("कॉफी") || n.includes("coffee")) return "☕";
+  if (n.includes("चीनी") || n.includes("sugar")) return "🍬";
+  if (n.includes("मैगी") || n.includes("नूडल्स")) return "🍜";
+  if (n.includes("बिस्कुट")) return "🍪";
+  if (n.includes("भुजिया")) return "🥨";
+  if (n.includes("चिप्स")) return "🥔";
+  if (n.includes("साबुन")) return "🧼";
+  if (n.includes("सर्फ") || n.includes("डिटर्जेंट")) return "🧺";
+  if (n.includes("विम") || n.includes("बर्तन")) return "🧽";
+  if (n.includes("कपूर")) return "🕯️";
+  if (n.includes("अगरबत्ती")) return "🪔";
+  return CATEGORY_ICONS[category] || "🛍️";
+}
+
 export default function ZavikGroceryStore() {
   const [products, setProducts] = useState([]);
   const [fetching, setFetching] = useState(true);
@@ -44,86 +76,11 @@ export default function ZavikGroceryStore() {
   const [address, setAddress] = useState("");
   const [locationLink, setLocationLink] = useState("");
   const [locLoading, setLocLoading] = useState(false);
+
   const [showLocationModal, setShowLocationModal] = useState(false);
   const [locationSearch, setLocationSearch] = useState("");
   const [locationResults, setLocationResults] = useState([]);
   const [selectedLoc, setSelectedLoc] = useState(null);
-
-  useEffect(() => {
-    const savedLoc = localStorage.getItem("zavik_location");
-    if (savedLoc) {
-      try {
-        const parsed = JSON.parse(savedLoc);
-        setSelectedLoc(parsed);
-        setLocationLink(parsed.mapsUrl || "");
-        setAddress((prev) => prev || parsed.label || "");
-      } catch {
-        setShowLocationModal(true);
-      }
-    } else {
-      setShowLocationModal(true);
-    }
-  }, []);
-
-  function detectMyLocation() {
-    if (!navigator.geolocation) {
-      alert("आपका ब्राउज़र GPS सपोर्ट नहीं करता, कृपया एरिया सर्च करें।");
-      return;
-    }
-    setLocLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const { latitude, longitude } = pos.coords;
-        let label = "अलवर (वर्तमान लोकेशन)";
-        try {
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
-          );
-          const data = await res.json();
-          const a = data.address || {};
-          label = [a.suburb || a.neighbourhood || a.road, a.city || a.town || "Alwar"]
-            .filter(Boolean)
-            .join(", ");
-        } catch {}
-        const locObj = {
-          label,
-          lat: latitude,
-          lng: longitude,
-          mapsUrl: `https://maps.google.com/?q=${latitude},${longitude}`,
-        };
-        setSelectedLoc(locObj);
-        setLocLoading(false);
-      },
-      () => {
-        setLocLoading(false);
-        alert("कृपया फोन की Location (GPS) चालू करें या नीचे एरिया सर्च करें।");
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  }
-
-  async function searchArea(q) {
-    setLocationSearch(q);
-    if (q.trim().length < 3) {
-      setLocationResults([]);
-      return;
-    }
-    try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + " Alwar India")}&limit=5`
-      );
-      const data = await res.json();
-      setLocationResults(data || []);
-    } catch {}
-  }
-
-  function confirmLocation() {
-    if (!selectedLoc) return;
-    localStorage.setItem("zavik_location", JSON.stringify(selectedLoc));
-    setLocationLink(selectedLoc.mapsUrl);
-    setAddress((prev) => prev || selectedLoc.label);
-    setShowLocationModal(false);
-  }
 
   const [parchiFile, setParchiFile] = useState(null);
   const [parchiPreview, setParchiPreview] = useState(null);
@@ -140,6 +97,20 @@ export default function ZavikGroceryStore() {
       try {
         setCart(JSON.parse(savedCart));
       } catch {}
+    }
+
+    const savedLoc = localStorage.getItem("zavik_location");
+    if (savedLoc) {
+      try {
+        const parsed = JSON.parse(savedLoc);
+        setSelectedLoc(parsed);
+        setLocationLink(parsed.mapsUrl || "");
+        setAddress((prev) => prev || parsed.label || "");
+      } catch {
+        setShowLocationModal(true);
+      }
+    } else {
+      setShowLocationModal(true);
     }
 
     const handler = (e) => {
@@ -178,24 +149,63 @@ export default function ZavikGroceryStore() {
     setParchiPreview(URL.createObjectURL(file));
   }
 
-  function handleGetLocation() {
+  function detectMyLocation() {
     if (!navigator.geolocation) {
-      alert("आपका ब्राउज़र लोकेशन सपोर्ट नहीं करता, कृपया पता टाइप करें।");
+      alert("आपका ब्राउज़र GPS सपोर्ट नहीं करता, कृपया एरिया सर्च करें।");
       return;
     }
     setLocLoading(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
         const { latitude, longitude } = pos.coords;
-        setLocationLink(`https://maps.google.com/?q=${latitude},${longitude}`);
+        let label = "अलवर (वर्तमान लोकेशन)";
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+          );
+          const data = await res.json();
+          const a = data.address || {};
+          label = [a.suburb || a.neighbourhood || a.road, a.city || a.town || "Alwar"]
+            .filter(Boolean)
+            .join(", ");
+        } catch {}
+        setSelectedLoc({
+          label,
+          lat: latitude,
+          lng: longitude,
+          mapsUrl: `https://maps.google.com/?q=${latitude},${longitude}`,
+        });
         setLocLoading(false);
       },
       () => {
         setLocLoading(false);
-        alert("लोकेशन एक्सेस की अनुमति नहीं मिली। कृपया ब्राउज़र में Location Allow करें।");
+        alert("कृपया फोन की Location (GPS) चालू करें या नीचे एरिया सर्च करें।");
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
+  }
+
+  async function searchArea(q) {
+    setLocationSearch(q);
+    if (q.trim().length < 3) {
+      setLocationResults([]);
+      return;
+    }
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + " Alwar India")}&limit=5`
+      );
+      const data = await res.json();
+      setLocationResults(data || []);
+    } catch {}
+  }
+
+  function confirmLocation() {
+    if (!selectedLoc) return;
+    localStorage.setItem("zavik_location", JSON.stringify(selectedLoc));
+    setLocationLink(selectedLoc.mapsUrl);
+    setAddress((prev) => prev || selectedLoc.label);
+    setShowLocationModal(false);
   }
 
   async function handlePickContact() {
@@ -208,10 +218,7 @@ export default function ZavikGroceryStore() {
       if (contacts && contacts.length > 0) {
         const c = contacts[0];
         if (c.name?.[0]) setName(c.name[0]);
-        if (c.tel?.[0]) {
-          const digits = c.tel[0].replace(/\D/g, "").slice(-10);
-          setPhone(digits);
-        }
+        if (c.tel?.[0]) setPhone(c.tel[0].replace(/\D/g, "").slice(-10));
       }
     } catch {}
   }
@@ -291,13 +298,25 @@ export default function ZavikGroceryStore() {
       localStorage.removeItem("apna_kirana_cart");
       setParchiFile(null);
       setParchiPreview(null);
-      setLocationLink("");
     } else {
       alert("ऑर्डर भेजने में समस्या आई, पुनः प्रयास करें।");
     }
   }
 
   const categories = ["सभी", ...new Set(products.map((p) => p.category).filter(Boolean))];
+
+  // Bestsellers 2x2 Category Collages
+  const bestsellerCategories = categories
+    .filter((c) => c !== "सभी")
+    .slice(0, 6)
+    .map((cat) => {
+      const itemsInCat = products.filter((p) => p.category === cat);
+      return {
+        name: cat,
+        items: itemsInCat.slice(0, 4),
+        totalCount: itemsInCat.length,
+      };
+    });
 
   const filteredProducts = products.filter((p) => {
     const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase());
@@ -329,86 +348,98 @@ export default function ZavikGroceryStore() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-28 font-sans">
-      {/* Unique Zavik Teal & Gold Header */}
-      <header className="bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-800 text-white sticky top-0 z-20 shadow-md">
-        <div className="max-w-6xl mx-auto p-4">
-          <div className="flex justify-between items-center gap-2">
-            <div className="flex items-center gap-3">
-              <img
-                src="/icon-192.png"
-                alt="Zavik"
-                className="w-12 h-12 rounded-2xl object-contain bg-white p-1 shadow-md"
-              />
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <h1 className="text-2xl font-black tracking-tight text-white">Zavik</h1>
-                  <span className="bg-amber-400 text-teal-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> 20 मिनट
-                  </span>
-                </div>
-                <p className="text-xs font-semibold text-amber-300">
-                  मिनटों में राशन, घर आंगन
-                </p>
-              </div>
+    <div className="min-h-screen bg-slate-50 pb-36 font-sans">
+      {/* Blinkit-Style Hero Header in Zavik Teal & Mint Theme */}
+      <header className="bg-gradient-to-b from-teal-900 via-teal-800 to-emerald-700 text-white rounded-b-3xl shadow-md">
+        <div className="max-w-6xl mx-auto px-4 pt-4 pb-3">
+          <div className="flex justify-between items-start gap-2">
+            <div>
+              <p className="text-[11px] font-bold text-teal-100 tracking-wide">
+                Zavik • मिनटों में राशन, घर आंगन
+              </p>
+              <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white leading-tight">
+                20 minutes
+              </h1>
+              <button
+                onClick={() => setShowLocationModal(true)}
+                className="mt-0.5 flex items-center gap-1 text-xs font-bold text-amber-300 hover:text-amber-200"
+              >
+                <MapPin className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate max-w-[210px]">
+                  {selectedLoc?.label || "Shastri Nagar, Alwar"}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+              </button>
             </div>
 
             <div className="flex items-center gap-2">
               {installPrompt && (
                 <button
                   onClick={handleInstallApp}
-                  className="bg-amber-400 hover:bg-amber-300 text-teal-950 text-xs font-extrabold px-3 py-1.5 rounded-full shadow"
+                  className="bg-amber-400 hover:bg-amber-300 text-teal-950 text-[11px] font-extrabold px-3 py-1.5 rounded-full shadow"
                 >
-                  📲 ऐप इंस्टॉल करें
+                  📲 ऐप डाउनलोड
                 </button>
               )}
-              <button
-                onClick={() => setShowLocationModal(true)}
-                className="bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1 max-w-[130px] truncate"
-              >
-                <MapPin className="w-3 h-3 shrink-0 text-amber-300" />
-                <span className="truncate">{selectedLoc?.label || "लोकेशन चुनें"}</span>
-              </button>
+              <img
+                src="/icon-192.png"
+                alt="Zavik"
+                className="w-10 h-10 rounded-full object-contain bg-white p-0.5 shadow"
+              />
             </div>
           </div>
 
-          <div className="mt-3 relative max-w-2xl">
-            <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
+          {/* Search Bar */}
+          <div className="mt-3 relative">
+            <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
             <input
               type="text"
-              placeholder='Zavik पर खोजें "आटा", "सरसों तेल", "दूध", "मैगी"...'
+              placeholder='Search "आटा", "सरसों तेल", "दूध", "मैगी"...'
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-white shadow-sm outline-none text-gray-900"
+              className="w-full pl-10 pr-4 py-3 rounded-2xl text-sm bg-white shadow-sm outline-none text-gray-900"
             />
           </div>
+
+          {/* Horizontal Icon Category Tabs inside Header */}
+          <div className="flex gap-4 overflow-x-auto pt-3.5 pb-1 no-scrollbar">
+            {categories.map((cat) => {
+              const active = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`flex flex-col items-center shrink-0 pb-1.5 border-b-2 transition ${
+                    active ? "border-amber-300 text-white" : "border-transparent text-teal-100/80"
+                  }`}
+                >
+                  <span className="text-xl leading-none mb-1">{CATEGORY_ICONS[cat] || "🛍️"}</span>
+                  <span className="text-[11px] font-bold whitespace-nowrap">{cat}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
+
+        {/* Welcome Strip */}
+        {!showCheckout && selectedCategory === "सभी" && !search && (
+          <div className="bg-teal-950/35 py-2.5 px-4 text-center rounded-b-3xl">
+            <p className="text-sm font-black tracking-widest text-amber-300">
+              ✦ WELCOME TO ZAVIK ✦
+            </p>
+            <p className="text-[11px] text-teal-100">
+              ₹199 से ऊपर के ऑर्डर पर <span className="font-bold text-white">FREE डिलीवरी</span>
+            </p>
+          </div>
+        )}
       </header>
 
       <main className="max-w-6xl mx-auto">
         {!showCheckout ? (
           <>
-            {/* Parchi Slip Order Card */}
-            <div className="mx-3 md:mx-4 mt-4 p-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 rounded-2xl flex items-center justify-between shadow-sm">
-              <div>
-                <p className="font-extrabold text-sm text-teal-950 flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-amber-500" /> राशन की पर्ची से ऑर्डर करें
-                </p>
-                <p className="text-xs text-gray-600 mt-0.5">
-                  कैमरा या गैलरी से पर्ची की फोटो भेजें
-                </p>
-              </div>
-              <button
-                onClick={() => setShowCheckout(true)}
-                className="bg-teal-800 hover:bg-teal-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
-              >
-                <Camera className="w-4 h-4" /> पर्ची भेजें
-              </button>
-            </div>
-
             {/* Free Delivery Progress Bar */}
             {totalAmount > 0 && (
-              <div className="mx-3 md:mx-4 mt-3 p-3 bg-teal-50 border border-teal-200 rounded-xl">
+              <div className="mx-3 md:mx-4 mt-3 p-3 bg-teal-50 border border-teal-200 rounded-2xl">
                 <p className="text-xs font-bold text-teal-900">
                   {remainingForFree > 0
                     ? `🚚 ₹${remainingForFree} का सामान और जोड़ें और पाएं FREE डिलीवरी!`
@@ -425,117 +456,181 @@ export default function ZavikGroceryStore() {
               </div>
             )}
 
-            {/* Blinkit-Style Visual Category Cards */}
-            <div className="flex gap-2.5 overflow-x-auto px-3 md:px-4 py-4">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`flex flex-col items-center min-w-[78px] p-2.5 rounded-2xl border transition ${
-                    selectedCategory === cat
-                      ? "bg-teal-800 text-white border-teal-800 shadow-md"
-                      : "bg-white text-gray-800 border-gray-200 hover:border-teal-300"
-                  }`}
-                >
-                  <span className="text-2xl mb-1">{CATEGORY_ICONS[cat] || "🛍️"}</span>
-                  <span className="text-[11px] font-bold text-center leading-tight line-clamp-2">
-                    {cat}
-                  </span>
-                </button>
-              ))}
+            {/* Blinkit-Style Bestsellers 2x2 Collage Grid */}
+            {selectedCategory === "सभी" && !search && bestsellerCategories.length > 0 && (
+              <section className="px-3 md:px-4 mt-4">
+                <h2 className="text-base md:text-lg font-extrabold text-gray-900 mb-3">
+                  Bestsellers
+                </h2>
+                <div className="grid grid-cols-3 md:grid-cols-6 gap-2.5">
+                  {bestsellerCategories.map((cat) => (
+                    <button
+                      key={cat.name}
+                      onClick={() => setSelectedCategory(cat.name)}
+                      className="bg-white rounded-2xl p-2 shadow-sm border border-gray-100 flex flex-col items-center hover:border-teal-400 transition"
+                    >
+                      <div className="grid grid-cols-2 gap-1 w-full bg-slate-50 p-1.5 rounded-xl">
+                        {cat.items.map((prod) => (
+                          <div
+                            key={prod.id}
+                            className="aspect-square bg-white rounded-lg flex items-center justify-center overflow-hidden shadow-2xs"
+                          >
+                            {prod.image_url ? (
+                              <img
+                                src={prod.image_url}
+                                alt={prod.name}
+                                className="w-full h-full object-contain p-0.5"
+                              />
+                            ) : (
+                              <span className="text-lg">
+                                {getProductIcon(prod.name, prod.category)}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      <span className="-mt-2.5 bg-white border border-gray-200 text-gray-700 text-[9px] font-bold px-2 py-0.5 rounded-full shadow-2xs">
+                        {cat.totalCount} items
+                      </span>
+                      <p className="text-[11px] font-extrabold text-gray-800 text-center mt-1.5 line-clamp-2 leading-tight">
+                        {cat.name}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Parchi Slip Banner */}
+            <div className="mx-3 md:mx-4 mt-4 p-3.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 rounded-2xl flex items-center justify-between shadow-sm">
+              <div>
+                <p className="font-extrabold text-xs md:text-sm text-teal-950 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-amber-500" /> पर्ची की फोटो से ऑर्डर करें
+                </p>
+                <p className="text-[11px] text-gray-600">कैमरा या गैलरी से पर्ची भेजें</p>
+              </div>
+              <button
+                onClick={() => setShowCheckout(true)}
+                className="bg-teal-800 hover:bg-teal-900 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              >
+                <Camera className="w-3.5 h-3.5" /> पर्ची भेजें
+              </button>
             </div>
 
-            {/* Responsive Product Grid */}
-            {fetching ? (
-              <div className="px-3 md:px-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                {[...Array(6)].map((_, i) => (
-                  <div key={i} className="bg-white rounded-2xl p-3 h-52 animate-pulse border border-gray-100" />
-                ))}
+            {/* Grocery & Kitchen Product Grid */}
+            <section className="px-3 md:px-4 mt-5">
+              <div className="flex justify-between items-center mb-3">
+                <h2 className="text-base md:text-lg font-extrabold text-gray-900">
+                  {selectedCategory === "सभी" ? "Grocery & Kitchen" : selectedCategory}
+                </h2>
+                {selectedCategory !== "सभी" && (
+                  <button
+                    onClick={() => setSelectedCategory("सभी")}
+                    className="text-xs font-bold text-teal-800 underline"
+                  >
+                    सभी देखें
+                  </button>
+                )}
               </div>
-            ) : filteredProducts.length === 0 ? (
-              <div className="text-center py-12 px-4">
-                <p className="text-gray-500 font-semibold">कोई सामान नहीं मिला।</p>
-                <button
-                  onClick={() => {
-                    setSearch("");
-                    setSelectedCategory("सभी");
-                  }}
-                  className="mt-3 text-xs font-bold text-teal-800 underline"
-                >
-                  सभी सामान देखें
-                </button>
-              </div>
-            ) : (
-              <div className="px-3 md:px-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                {filteredProducts.map((item) => {
-                  const qty = cart[item.id]?.qty || 0;
-                  const discount =
-                    item.mrp > item.selling_price
-                      ? Math.round(((item.mrp - item.selling_price) / item.mrp) * 100)
-                      : 0;
 
-                  return (
+              {fetching ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                  {[...Array(6)].map((_, i) => (
                     <div
-                      key={item.id}
-                      className="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 flex flex-col justify-between relative hover:shadow-md transition"
-                    >
-                      {discount > 0 && (
-                        <span className="absolute top-2 left-2 bg-amber-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-md z-10">
-                          {discount}% OFF
-                        </span>
-                      )}
+                      key={i}
+                      className="bg-white rounded-2xl p-3 h-52 animate-pulse border border-gray-100"
+                    />
+                  ))}
+                </div>
+              ) : filteredProducts.length === 0 ? (
+                <div className="text-center py-12 px-4">
+                  <p className="text-gray-500 font-semibold">कोई सामान नहीं मिला।</p>
+                  <button
+                    onClick={() => {
+                      setSearch("");
+                      setSelectedCategory("सभी");
+                    }}
+                    className="mt-3 text-xs font-bold text-teal-800 underline"
+                  >
+                    सभी सामान देखें
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                  {filteredProducts.map((item) => {
+                    const qty = cart[item.id]?.qty || 0;
+                    const discount =
+                      item.mrp > item.selling_price
+                        ? Math.round(((item.mrp - item.selling_price) / item.mrp) * 100)
+                        : 0;
 
-                      <div className="h-28 w-full bg-slate-50 rounded-xl flex items-center justify-center overflow-hidden mb-2">
-                        {item.image_url ? (
-                          <img
-                            src={item.image_url}
-                            alt={item.name}
-                            className="h-full w-full object-contain p-1"
-                          />
-                        ) : (
-                          <span className="text-3xl">{CATEGORY_ICONS[item.category] || "🛍️"}</span>
+                    return (
+                      <div
+                        key={item.id}
+                        className="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 flex flex-col justify-between relative hover:shadow-md transition"
+                      >
+                        {discount > 0 && (
+                          <span className="absolute top-2 left-2 bg-amber-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-md z-10">
+                            {discount}% OFF
+                          </span>
                         )}
-                      </div>
 
-                      <div>
-                        <p className="text-[11px] text-gray-400 font-semibold">{item.unit}</p>
-                        <h3 className="font-bold text-gray-800 text-xs md:text-sm line-clamp-2 leading-snug mt-0.5">
-                          {item.name}
-                        </h3>
-                      </div>
-
-                      <div className="mt-3 flex items-center justify-between">
-                        <div>
-                          <p className="font-extrabold text-gray-900 text-sm">₹{item.selling_price}</p>
-                          {item.mrp > item.selling_price && (
-                            <p className="text-[11px] text-gray-400 line-through">₹{item.mrp}</p>
+                        <div className="h-28 w-full bg-slate-50 rounded-xl flex items-center justify-center overflow-hidden mb-2">
+                          {item.image_url ? (
+                            <img
+                              src={item.image_url}
+                              alt={item.name}
+                              className="h-full w-full object-contain p-1"
+                            />
+                          ) : (
+                            <span className="text-4xl">
+                              {getProductIcon(item.name, item.category)}
+                            </span>
                           )}
                         </div>
 
-                        {qty === 0 ? (
-                          <button
-                            onClick={() => addToCart(item)}
-                            className="border border-teal-700 bg-teal-50 text-teal-800 px-3.5 py-1 rounded-lg text-xs font-extrabold hover:bg-teal-100"
-                          >
-                            ADD
-                          </button>
-                        ) : (
-                          <div className="flex items-center gap-1.5 bg-teal-800 text-white px-2 py-1 rounded-lg shadow-sm">
-                            <button onClick={() => removeFromCart(item.id)}>
-                              <Minus className="w-3.5 h-3.5" />
-                            </button>
-                            <span className="font-bold text-xs px-0.5">{qty}</span>
-                            <button onClick={() => addToCart(item)}>
-                              <Plus className="w-3.5 h-3.5" />
-                            </button>
+                        <div>
+                          <p className="text-[11px] text-gray-400 font-semibold">{item.unit}</p>
+                          <h3 className="font-bold text-gray-800 text-xs md:text-sm line-clamp-2 leading-snug mt-0.5">
+                            {item.name}
+                          </h3>
+                        </div>
+
+                        <div className="mt-3 flex items-center justify-between">
+                          <div>
+                            <p className="font-extrabold text-gray-900 text-sm">
+                              ₹{item.selling_price}
+                            </p>
+                            {item.mrp > item.selling_price && (
+                              <p className="text-[11px] text-gray-400 line-through">₹{item.mrp}</p>
+                            )}
                           </div>
-                        )}
+
+                          {qty === 0 ? (
+                            <button
+                              onClick={() => addToCart(item)}
+                              className="border border-teal-700 bg-teal-50 text-teal-800 px-3.5 py-1 rounded-lg text-xs font-extrabold hover:bg-teal-100"
+                            >
+                              ADD
+                            </button>
+                          ) : (
+                            <div className="flex items-center gap-1.5 bg-teal-800 text-white px-2 py-1 rounded-lg shadow-sm">
+                              <button onClick={() => removeFromCart(item.id)}>
+                                <Minus className="w-3.5 h-3.5" />
+                              </button>
+                              <span className="font-bold text-xs px-0.5">{qty}</span>
+                              <button onClick={() => addToCart(item)}>
+                                <Plus className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </>
         ) : (
           /* Checkout Form */
@@ -558,7 +653,10 @@ export default function ZavikGroceryStore() {
               <div className="bg-slate-50 p-3.5 rounded-2xl space-y-2">
                 <p className="text-xs font-bold text-gray-700">आपका कार्ट ({totalQty} सामान)</p>
                 {cartItems.map((item) => (
-                  <div key={item.id} className="flex justify-between items-center text-xs text-gray-700">
+                  <div
+                    key={item.id}
+                    className="flex justify-between items-center text-xs text-gray-700"
+                  >
                     <span>
                       {item.name} × {item.qty}
                     </span>
@@ -589,7 +687,6 @@ export default function ZavikGroceryStore() {
               </div>
             )}
 
-            {/* Camera & Gallery Parchi Slip Upload */}
             <div className="space-y-2">
               <label className="block text-xs font-bold text-gray-700">
                 राशन की पर्ची (Slip) अपलोड करें (वैकल्पिक)
@@ -617,7 +714,11 @@ export default function ZavikGroceryStore() {
               </div>
               {parchiPreview && (
                 <div className="mt-2 flex items-center gap-3 bg-teal-50 p-2 rounded-xl border border-teal-200">
-                  <img src={parchiPreview} alt="Parchi" className="w-12 h-12 rounded-lg object-cover" />
+                  <img
+                    src={parchiPreview}
+                    alt="Parchi"
+                    className="w-12 h-12 rounded-lg object-cover"
+                  />
                   <p className="text-[11px] text-teal-800 font-semibold truncate">
                     ✅ पर्ची चुनी गई: {parchiFile?.name}
                   </p>
@@ -625,7 +726,6 @@ export default function ZavikGroceryStore() {
               )}
             </div>
 
-            {/* Contact Access Button + Name & Phone */}
             <div className="space-y-2">
               <div className="flex justify-between items-center">
                 <span className="text-xs font-bold text-gray-700">ग्राहक की जानकारी</span>
@@ -655,18 +755,15 @@ export default function ZavikGroceryStore() {
               />
             </div>
 
-            {/* GPS Location Access + Address */}
             <div className="space-y-2">
               <div className="flex justify-between items-center">
                 <span className="text-xs font-bold text-gray-700">डिलीवरी पता</span>
                 <button
                   type="button"
-                  onClick={handleGetLocation}
-                  disabled={locLoading}
+                  onClick={() => setShowLocationModal(true)}
                   className="text-xs font-bold text-teal-800 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200 flex items-center gap-1"
                 >
-                  <MapPin className="w-3.5 h-3.5" />
-                  {locLoading ? "लोकेशन ले रहे हैं..." : "मेरी लोकेशन लें"}
+                  <MapPin className="w-3.5 h-3.5" /> मैप से बदलें
                 </button>
               </div>
               {locationLink && (
@@ -744,12 +841,12 @@ export default function ZavikGroceryStore() {
         )}
       </main>
 
-      {/* Sticky Bottom Cart Bar */}
+      {/* Sticky Cart Bar */}
       {totalQty > 0 && !showCheckout && (
-        <div className="fixed bottom-3 left-0 right-0 px-3 z-30">
+        <div className="fixed bottom-20 left-0 right-0 px-3 z-30">
           <button
             onClick={() => setShowCheckout(true)}
-            className="max-w-md mx-auto w-full bg-teal-800 hover:bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-lg flex items-center justify-between"
+            className="max-w-md mx-auto w-full bg-teal-800 hover:bg-teal-900 text-white px-4 py-2.5 rounded-2xl shadow-lg flex items-center justify-between"
           >
             <div className="flex items-center gap-2.5 text-left">
               <ShoppingBag className="w-5 h-5 text-amber-300" />
@@ -762,12 +859,51 @@ export default function ZavikGroceryStore() {
                 )}
               </div>
             </div>
-            <span className="text-xs font-extrabold bg-amber-400 text-teal-950 px-3 py-1.5 rounded-xl">
+            <span className="text-xs font-extrabold bg-amber-400 text-teal-950 px-3 py-1 rounded-xl">
               कार्ट देखें →
             </span>
           </button>
         </div>
       )}
+
+      {/* Blinkit-Style Floating Bottom Pill Navigation */}
+      {!showCheckout && (
+        <nav className="fixed bottom-3 left-0 right-0 px-4 z-30">
+          <div className="max-w-sm mx-auto bg-white/95 backdrop-blur border border-gray-200 rounded-full shadow-xl px-4 py-2 flex justify-around items-center">
+            <button
+              onClick={() => {
+                setSelectedCategory("सभी");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className={`flex flex-col items-center text-[10px] font-bold ${
+                selectedCategory === "सभी" ? "text-teal-800" : "text-gray-500"
+              }`}
+            >
+              <Home className="w-5 h-5 mb-0.5" /> Home
+            </button>
+            <button
+              onClick={() => setShowCheckout(true)}
+              className="flex flex-col items-center text-[10px] font-bold text-gray-600 relative"
+            >
+              <ShoppingBag className="w-5 h-5 mb-0.5" />
+              कार्ट {totalQty > 0 ? `(${totalQty})` : ""}
+            </button>
+            <button
+              onClick={() => window.scrollTo({ top: 260, behavior: "smooth" })}
+              className="flex flex-col items-center text-[10px] font-bold text-gray-600"
+            >
+              <LayoutGrid className="w-5 h-5 mb-0.5" /> Categories
+            </button>
+            <button
+              onClick={() => setShowCheckout(true)}
+              className="flex flex-col items-center text-[10px] font-bold text-gray-600"
+            >
+              <FileText className="w-5 h-5 mb-0.5" /> पर्ची
+            </button>
+          </div>
+        </nav>
+      )}
+
       {/* Blinkit-Style Startup Location Modal */}
       {showLocationModal && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center">
@@ -835,11 +971,11 @@ export default function ZavikGroceryStore() {
                   className="w-full h-44 rounded-2xl border border-gray-200"
                   src={`https://www.openstreetmap.org/export/embed.html?bbox=${selectedLoc.lng - 0.004},${selectedLoc.lat - 0.004},${selectedLoc.lng + 0.004},${selectedLoc.lat + 0.004}&layer=mapnik&marker=${selectedLoc.lat},${selectedLoc.lng}`}
                 />
-                <div className="bg-slate-50 p-3 rounded-xl border flex justify-between items-center gap-2">
-                  <div>
-                    <p className="text-[10px] font-bold text-gray-500 uppercase">Delivering your order to</p>
-                    <p className="text-xs font-extrabold text-gray-900">{selectedLoc.label}</p>
-                  </div>
+                <div className="bg-slate-50 p-3 rounded-xl border">
+                  <p className="text-[10px] font-bold text-gray-500 uppercase">
+                    Delivering your order to
+                  </p>
+                  <p className="text-xs font-extrabold text-gray-900">{selectedLoc.label}</p>
                 </div>
                 <button
                   type="button"
