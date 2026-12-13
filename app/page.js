@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import ProfileView from "./ProfileView";
 import {
   Search,
   Plus,
@@ -17,6 +18,7 @@ import {
   LayoutGrid,
   FileText,
   ChevronDown,
+  User,
 } from "lucide-react";
 
 const CATEGORY_ICONS = {
@@ -71,6 +73,9 @@ export default function ZavikGroceryStore() {
   const [showCheckout, setShowCheckout] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
 
+  const [showProfile, setShowProfile] = useState(false);
+  const [userPhoto, setUserPhoto] = useState(null);
+
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
@@ -96,6 +101,18 @@ export default function ZavikGroceryStore() {
     if (savedCart) {
       try {
         setCart(JSON.parse(savedCart));
+      } catch {}
+    }
+
+    const savedPhoto = localStorage.getItem("zavik_user_photo");
+    if (savedPhoto) setUserPhoto(savedPhoto);
+
+    const savedInfo = localStorage.getItem("zavik_user_info");
+    if (savedInfo) {
+      try {
+        const u = JSON.parse(savedInfo);
+        if (u.name) setName(u.name);
+        if (u.phone) setPhone(u.phone);
       } catch {}
     }
 
@@ -293,6 +310,10 @@ export default function ZavikGroceryStore() {
 
     setLoading(false);
     if (!error) {
+      localStorage.setItem(
+        "zavik_user_info",
+        JSON.stringify({ name: name.trim(), phone: phone.trim() })
+      );
       setOrderSuccess(true);
       setCart({});
       localStorage.removeItem("apna_kirana_cart");
@@ -305,7 +326,6 @@ export default function ZavikGroceryStore() {
 
   const categories = ["सभी", ...new Set(products.map((p) => p.category).filter(Boolean))];
 
-  // Bestsellers 2x2 Category Collages
   const bestsellerCategories = categories
     .filter((c) => c !== "सभी")
     .slice(0, 6)
@@ -347,29 +367,62 @@ export default function ZavikGroceryStore() {
     );
   }
 
+  if (showProfile) {
+    return (
+      <ProfileView
+        onBack={() => setShowProfile(false)}
+        userPhoto={userPhoto}
+        onPhotoChange={(img) => {
+          setUserPhoto(img);
+          if (img) localStorage.setItem("zavik_user_photo", img);
+        }}
+        userName={name}
+        userPhone={phone}
+        onSaveUser={(n, p) => {
+          setName(n);
+          setPhone(p);
+          localStorage.setItem("zavik_user_info", JSON.stringify({ name: n, phone: p }));
+        }}
+        selectedLoc={selectedLoc}
+        onOpenLocation={() => {
+          setShowProfile(false);
+          setShowLocationModal(true);
+        }}
+        onOpenParchi={() => setShowCheckout(true)}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 pb-36 font-sans">
       {/* Blinkit-Style Hero Header in Zavik Teal & Mint Theme */}
       <header className="bg-gradient-to-b from-teal-900 via-teal-800 to-emerald-700 text-white rounded-b-3xl shadow-md">
         <div className="max-w-6xl mx-auto px-4 pt-4 pb-3">
           <div className="flex justify-between items-start gap-2">
-            <div>
-              <p className="text-[11px] font-bold text-teal-100 tracking-wide">
-                Zavik • मिनटों में राशन, घर आंगन
-              </p>
-              <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white leading-tight">
-                20 minutes
-              </h1>
-              <button
-                onClick={() => setShowLocationModal(true)}
-                className="mt-0.5 flex items-center gap-1 text-xs font-bold text-amber-300 hover:text-amber-200"
-              >
-                <MapPin className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate max-w-[210px]">
-                  {selectedLoc?.label || "Shastri Nagar, Alwar"}
-                </span>
-                <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-              </button>
+            <div className="flex items-start gap-2.5">
+              <img
+                src="/icon-192.png"
+                alt="Zavik"
+                className="w-11 h-11 rounded-2xl object-contain bg-white p-0.5 shadow mt-0.5"
+              />
+              <div>
+                <p className="text-[11px] font-bold text-teal-100 tracking-wide">
+                  Zavik • मिनटों में राशन, घर आंगन
+                </p>
+                <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white leading-tight">
+                  20 minutes
+                </h1>
+                <button
+                  onClick={() => setShowLocationModal(true)}
+                  className="mt-0.5 flex items-center gap-1 text-xs font-bold text-amber-300 hover:text-amber-200"
+                >
+                  <MapPin className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate max-w-[180px]">
+                    {selectedLoc?.label || "Shastri Nagar, Alwar"}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              </div>
             </div>
 
             <div className="flex items-center gap-2">
@@ -381,11 +434,17 @@ export default function ZavikGroceryStore() {
                   📲 ऐप डाउनलोड
                 </button>
               )}
-              <img
-                src="/icon-192.png"
-                alt="Zavik"
-                className="w-10 h-10 rounded-full object-contain bg-white p-0.5 shadow"
-              />
+              <button
+                onClick={() => setShowProfile(true)}
+                className="w-10 h-10 rounded-full bg-white text-teal-900 flex items-center justify-center overflow-hidden shadow border-2 border-amber-300"
+                title="Profile"
+              >
+                {userPhoto ? (
+                  <img src={userPhoto} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <User className="w-5 h-5" />
+                )}
+              </button>
             </div>
           </div>
 
@@ -402,7 +461,7 @@ export default function ZavikGroceryStore() {
           </div>
 
           {/* Horizontal Icon Category Tabs inside Header */}
-          <div className="flex gap-4 overflow-x-auto pt-3.5 pb-1 no-scrollbar">
+          <div className="flex gap-4 overflow-x-auto pt-3.5 pb-1">
             {categories.map((cat) => {
               const active = selectedCategory === cat;
               return (
