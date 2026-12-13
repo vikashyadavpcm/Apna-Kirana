@@ -35,6 +35,7 @@ export default function ProfileView({
   const [tempPhone, setTempPhone] = useState(userPhone || "");
   const [myOrders, setMyOrders] = useState([]);
   const [showOrders, setShowOrders] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
     if (showOrders && userPhone) {
@@ -149,7 +150,10 @@ export default function ProfileView({
         {/* 3 Quick Action Cards */}
         <div className="grid grid-cols-3 gap-2.5">
           <button
-            onClick={() => setShowOrders(!showOrders)}
+            onClick={() => {
+              setShowOrders(!showOrders);
+              setShowHelp(false);
+            }}
             className="bg-white p-3 rounded-2xl shadow-xs border border-gray-100 flex flex-col items-center gap-1.5"
           >
             <Package className="w-6 h-6 text-teal-800" />
@@ -162,15 +166,16 @@ export default function ProfileView({
             <Wallet className="w-6 h-6 text-amber-500" />
             <span className="text-xs font-bold text-gray-800">Zavik Offers</span>
           </button>
-          <a
-            href="https://wa.me/918741883697?text=नमस्ते%20Zavik%20टीम,%20मुझे%20ऑर्डर%20में%20मदद%20चाहिए।"
-            target="_blank"
-            rel="noreferrer"
+          <button
+            onClick={() => {
+              setShowHelp(!showHelp);
+              setShowOrders(false);
+            }}
             className="bg-white p-3 rounded-2xl shadow-xs border border-gray-100 flex flex-col items-center gap-1.5"
           >
             <HelpCircle className="w-6 h-6 text-teal-800" />
             <span className="text-xs font-bold text-gray-800">Need help?</span>
-          </a>
+          </button>
         </div>
 
         {/* My Orders Expandable */}
@@ -193,6 +198,22 @@ export default function ProfileView({
                 </div>
               ))
             )}
+          </div>
+        )}
+
+        {/* In-App Help Center */}
+        {showHelp && (
+          <div className="bg-white rounded-2xl p-4 border border-teal-200 space-y-2 text-xs text-gray-700">
+            <h3 className="font-extrabold text-teal-900">Zavik सहायता केंद्र (Help)</h3>
+            <p>• <strong>डिलीवरी समय:</strong> सुबह 7:00 से रात 10:00 बजे तक (20–30 मिनट)</p>
+            <p>• <strong>पेमेंट:</strong> Cash on Delivery और UPI दोनों उपलब्ध</p>
+            <p>• <strong>समान बदलना:</strong> गलत या खराब सामान होने पर 2 घंटे में बदलाव</p>
+            <a
+              href="tel:8741883697"
+              className="inline-block mt-1 bg-teal-800 text-white px-3 py-1.5 rounded-lg font-bold"
+            >
+              📞 स्टोर पर कॉल करें
+            </a>
           </div>
         )}
 
