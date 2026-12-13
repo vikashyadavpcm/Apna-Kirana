@@ -44,6 +44,86 @@ export default function ZavikGroceryStore() {
   const [address, setAddress] = useState("");
   const [locationLink, setLocationLink] = useState("");
   const [locLoading, setLocLoading] = useState(false);
+  const [showLocationModal, setShowLocationModal] = useState(false);
+  const [locationSearch, setLocationSearch] = useState("");
+  const [locationResults, setLocationResults] = useState([]);
+  const [selectedLoc, setSelectedLoc] = useState(null);
+
+  useEffect(() => {
+    const savedLoc = localStorage.getItem("zavik_location");
+    if (savedLoc) {
+      try {
+        const parsed = JSON.parse(savedLoc);
+        setSelectedLoc(parsed);
+        setLocationLink(parsed.mapsUrl || "");
+        setAddress((prev) => prev || parsed.label || "");
+      } catch {
+        setShowLocationModal(true);
+      }
+    } else {
+      setShowLocationModal(true);
+    }
+  }, []);
+
+  function detectMyLocation() {
+    if (!navigator.geolocation) {
+      alert("आपका ब्राउज़र GPS सपोर्ट नहीं करता, कृपया एरिया सर्च करें।");
+      return;
+    }
+    setLocLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        let label = "अलवर (वर्तमान लोकेशन)";
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+          );
+          const data = await res.json();
+          const a = data.address || {};
+          label = [a.suburb || a.neighbourhood || a.road, a.city || a.town || "Alwar"]
+            .filter(Boolean)
+            .join(", ");
+        } catch {}
+        const locObj = {
+          label,
+          lat: latitude,
+          lng: longitude,
+          mapsUrl: `https://maps.google.com/?q=${latitude},${longitude}`,
+        };
+        setSelectedLoc(locObj);
+        setLocLoading(false);
+      },
+      () => {
+        setLocLoading(false);
+        alert("कृपया फोन की Location (GPS) चालू करें या नीचे एरिया सर्च करें।");
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  async function searchArea(q) {
+    setLocationSearch(q);
+    if (q.trim().length < 3) {
+      setLocationResults([]);
+      return;
+    }
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + " Alwar India")}&limit=5`
+      );
+      const data = await res.json();
+      setLocationResults(data || []);
+    } catch {}
+  }
+
+  function confirmLocation() {
+    if (!selectedLoc) return;
+    localStorage.setItem("zavik_location", JSON.stringify(selectedLoc));
+    setLocationLink(selectedLoc.mapsUrl);
+    setAddress((prev) => prev || selectedLoc.label);
+    setShowLocationModal(false);
+  }
 
   const [parchiFile, setParchiFile] = useState(null);
   const [parchiPreview, setParchiPreview] = useState(null);
@@ -282,9 +362,13 @@ export default function ZavikGroceryStore() {
                   📲 ऐप इंस्टॉल करें
                 </button>
               )}
-              <span className="bg-white/15 border border-white/20 text-white text-[11px] font-bold px-3 py-1.5 rounded-full">
-                अलवर
-              </span>
+              <button
+                onClick={() => setShowLocationModal(true)}
+                className="bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1 max-w-[130px] truncate"
+              >
+                <MapPin className="w-3 h-3 shrink-0 text-amber-300" />
+                <span className="truncate">{selectedLoc?.label || "लोकेशन चुनें"}</span>
+              </button>
             </div>
           </div>
 
@@ -682,6 +766,91 @@ export default function ZavikGroceryStore() {
               कार्ट देखें →
             </span>
           </button>
+        </div>
+      )}
+      {/* Blinkit-Style Startup Location Modal */}
+      {showLocationModal && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center">
+          <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex justify-between items-center border-b pb-3">
+              <h2 className="font-extrabold text-base text-gray-900">डिलीवरी लोकेशन चुनें</h2>
+              {selectedLoc && (
+                <button
+                  onClick={() => setShowLocationModal(false)}
+                  className="text-xs font-bold text-gray-500"
+                >
+                  बंद करें ✕
+                </button>
+              )}
+            </div>
+
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
+              <input
+                type="text"
+                placeholder="अपना मोहल्ला / कॉलोनी सर्च करें (जैसे Shastri Nagar)..."
+                value={locationSearch}
+                onChange={(e) => searchArea(e.target.value)}
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-teal-700"
+              />
+            </div>
+
+            {locationResults.length > 0 && (
+              <div className="border rounded-xl divide-y max-h-40 overflow-y-auto">
+                {locationResults.map((place) => (
+                  <button
+                    key={place.place_id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedLoc({
+                        label: place.display_name.split(",").slice(0, 2).join(", "),
+                        lat: Number(place.lat),
+                        lng: Number(place.lon),
+                        mapsUrl: `https://maps.google.com/?q=${place.lat},${place.lon}`,
+                      });
+                      setLocationResults([]);
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-teal-50"
+                  >
+                    📍 {place.display_name}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={detectMyLocation}
+              disabled={locLoading}
+              className="w-full py-2.5 px-4 rounded-xl border border-teal-700 bg-teal-50 text-teal-800 font-bold text-xs flex items-center justify-center gap-2"
+            >
+              <MapPin className="w-4 h-4" />
+              {locLoading ? "आपकी लोकेशन ढूंढी जा रही है..." : "Use current location (GPS चालू करें)"}
+            </button>
+
+            {selectedLoc && (
+              <div className="space-y-3 pt-1">
+                <iframe
+                  title="Location Map"
+                  className="w-full h-44 rounded-2xl border border-gray-200"
+                  src={`https://www.openstreetmap.org/export/embed.html?bbox=${selectedLoc.lng - 0.004},${selectedLoc.lat - 0.004},${selectedLoc.lng + 0.004},${selectedLoc.lat + 0.004}&layer=mapnik&marker=${selectedLoc.lat},${selectedLoc.lng}`}
+                />
+                <div className="bg-slate-50 p-3 rounded-xl border flex justify-between items-center gap-2">
+                  <div>
+                    <p className="text-[10px] font-bold text-gray-500 uppercase">Delivering your order to</p>
+                    <p className="text-xs font-extrabold text-gray-900">{selectedLoc.label}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={confirmLocation}
+                  className="w-full bg-teal-800 hover:bg-teal-900 text-white py-3 rounded-xl font-extrabold text-sm shadow"
+                >
+                  Confirm Location ▶
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
