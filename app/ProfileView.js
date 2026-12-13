@@ -66,6 +66,7 @@ export default function ProfileView({
     startZoom: 1,
   });
   const cropImgRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     setTempName(userName || "");
@@ -106,30 +107,49 @@ export default function ProfileView({
     const file = input.files?.[0];
     if (!file) return;
 
-    try {
-      const bitmap = await createImageBitmap(file, { resizeWidth: 900 });
-      const targetW = bitmap.width;
-      const targetH = bitmap.height;
-
+    const resizeAndOpen = (source, w, h, cleanup) => {
+      const maxDim = 900;
+      let targetW = w || 1;
+      let targetH = h || 1;
+      if (targetW > maxDim || targetH > maxDim) {
+        const scale = maxDim / Math.max(targetW, targetH);
+        targetW = Math.round(targetW * scale);
+        targetH = Math.round(targetH * scale);
+      }
       const tempCanvas = document.createElement("canvas");
       tempCanvas.width = targetW;
       tempCanvas.height = targetH;
-      const tCtx = tempCanvas.getContext("2d");
-      tCtx.drawImage(bitmap, 0, 0, targetW, targetH);
-      bitmap.close();
-
-      const resizedUrl = tempCanvas.toDataURL("image/jpeg", 0.85);
+      tempCanvas.getContext("2d").drawImage(source, 0, 0, targetW, targetH);
+      if (cleanup) cleanup();
       setImgSize({ w: targetW, h: targetH });
       setZoom(1);
       setOffset({ x: 0, y: 0 });
-      setCropSrc(resizedUrl);
-    } catch {
-      alert("Photo load nahi ho payi, kripya koi aur photo try karein.");
-    } finally {
+      setCropSrc(tempCanvas.toDataURL("image/jpeg", 0.85));
       input.value = "";
+    };
+
+    try {
+      if (file.size > 4 * 1024 * 1024 && typeof createImageBitmap === "function") {
+        const bitmap = await createImageBitmap(file, { resizeWidth: 900 });
+        resizeAndOpen(bitmap, bitmap.width, bitmap.height, () => bitmap.close());
+      } else {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () =>
+          resizeAndOpen(img, img.naturalWidth, img.naturalHeight, () =>
+            URL.revokeObjectURL(objectUrl)
+          );
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          input.value = "";
+        };
+        img.src = objectUrl;
+      }
+    } catch {
+      input.value = "";
+      alert("Photo load nahi ho payi, kripya koi aur photo try karein.");
     }
   }
-
   function getTouchDist(t1, t2) {
     const dx = t1.clientX - t2.clientX;
     const dy = t1.clientY - t2.clientY;
@@ -418,8 +438,12 @@ export default function ProfileView({
           <ArrowLeft className="w-5 h-5" />
         </button>
 
-        <label className="relative w-24 h-24 mx-auto mt-2 block cursor-pointer">
-          <div className="w-24 h-24 rounded-full bg-white shadow-md overflow-hidden flex items-center justify-center border-2 border-amber-300">
+          <div className="relative w-24 h-24 mx-auto mt-2">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="w-24 h-24 rounded-full bg-white shadow-md overflow-hidden flex items-center justify-center border-2 border-amber-300 relative"
+          >
             {userPhoto ? (
               <img
                 src={userPhoto}
@@ -429,17 +453,22 @@ export default function ProfileView({
             ) : (
               <User className="w-12 h-12 text-teal-800" />
             )}
-          </div>
-          <span className="absolute bottom-0 right-0 bg-amber-400 text-teal-950 p-1.5 rounded-full shadow border border-white">
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="absolute bottom-0 right-0 bg-amber-400 text-teal-950 p-1.5 rounded-full shadow border border-white"
+          >
             <Camera className="w-4 h-4" />
-          </span>
+          </button>
           <input
+            ref={fileInputRef}
             type="file"
             accept="image/*"
             onChange={handlePhotoUpload}
             className="hidden"
           />
-        </label>
+        </div>
 
         <h1 className="text-xl font-black text-gray-900 mt-3">
           {userName || "Your account"}
