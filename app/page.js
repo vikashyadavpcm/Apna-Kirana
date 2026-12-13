@@ -109,6 +109,11 @@ export default function ZavikGroceryStore() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("सभी");
   const [showCategoriesPage, setShowCategoriesPage] = useState(false);
+  const [selectedSubCat, setSelectedSubCat] = useState("All");
+
+  useEffect(() => {
+    setSelectedSubCat("All");
+  }, [selectedCategory]);
   const [showCheckout, setShowCheckout] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
 
@@ -457,9 +462,101 @@ export default function ZavikGroceryStore() {
     return false;
   }
 
+  
+  const SUBCATEGORY_CONFIG = {
+    "Atta, Rice & Dal": [
+      { name: "All", img: "/products/atta.jpg" },
+      { name: "Atta", img: "/products/atta.jpg" },
+      { name: "Rice", img: "/products/rice.jpg" },
+      { name: "Dal", img: "/products/toor-dal.jpg" },
+      { name: "Besan & Sooji", img: "/products/besan.jpg" },
+      { name: "Rajma & Others", img: "/products/rajma.jpg" },
+    ],
+    "Oil, Ghee & Masala": [
+      { name: "All", img: "/products/mustard-oil.jpg" },
+      { name: "Oil", img: "/products/mustard-oil.jpg" },
+      { name: "Desi Ghee", img: "/products/ghee.jpg" },
+      { name: "Powdered Spices", img: "/products/mirch.jpg" },
+      { name: "Whole Spices", img: "/products/jeera.jpg" },
+      { name: "Salt & Sugar", img: "/products/salt.jpg" },
+    ],
+    "Dairy, Bread & Eggs": [
+      { name: "All", img: "/products/milk.jpg" },
+      { name: "Milk", img: "/products/milk.jpg" },
+      { name: "Curd & Yogurt", img: "/products/dahi.jpg" },
+      { name: "Cheese & Butter", img: "/products/butter.jpg" },
+      { name: "Paneer", img: "/products/paneer.jpg" },
+    ],
+    "Bakery & Biscuits": [
+      { name: "All", img: "/products/biscuits.jpg" },
+      { name: "Glucose & Marie", img: "/products/biscuits.jpg" },
+    ],
+    "Chips & Namkeen": [
+      { name: "All", img: "/products/chips.jpg" },
+      { name: "Potato Chips", img: "/products/chips.jpg" },
+      { name: "Bhujia & Namkeen", img: "/products/bhujia.jpg" },
+    ],
+    "Tea, Coffee & Milk Drinks": [
+      { name: "All", img: "/products/tea.jpg" },
+      { name: "Tea", img: "/products/tea.jpg" },
+      { name: "Coffee", img: "/products/coffee.jpg" },
+      { name: "Sugar", img: "/products/sugar.jpg" },
+    ],
+    "Instant Food": [
+      { name: "All", img: "/products/noodles.jpg" },
+      { name: "Noodles", img: "/products/noodles.jpg" },
+    ],
+    "Bath & Body": [
+      { name: "All", img: "/products/soap.jpg" },
+      { name: "Soaps", img: "/products/soap.jpg" },
+    ],
+    "Cleaners & Repellents": [
+      { name: "All", img: "/products/detergent.jpg" },
+      { name: "Dishwash", img: "/products/dishwash.jpg" },
+      { name: "Detergent", img: "/products/detergent.jpg" },
+    ],
+    "Spiritual Needs": [
+      { name: "All", img: "/products/agarbatti.jpg" },
+      { name: "Agarbatti", img: "/products/agarbatti.jpg" },
+      { name: "Kapoor", img: "/products/kapoor.jpg" },
+    ],
+  };
+
+  function matchesSubCategory(p, sub) {
+    if (!sub || sub === "All") return true;
+    const n = (p.name || "").toLowerCase();
+    if (sub === "Atta") return n.includes("आटा") || n.includes("atta");
+    if (sub === "Rice") return n.includes("चावल") || n.includes("rice") || n.includes("बासमती");
+    if (sub === "Dal") return n.includes("दाल") || n.includes("dal");
+    if (sub === "Besan & Sooji") return n.includes("बेसन") || n.includes("सूजी") || n.includes("रवा");
+    if (sub === "Rajma & Others") return n.includes("राजमा");
+    if (sub === "Oil") return n.includes("तेल") || n.includes("oil");
+    if (sub === "Desi Ghee") return n.includes("घी") || n.includes("ghee");
+    if (sub === "Powdered Spices") return n.includes("धनिया") || n.includes("मिर्च") || n.includes("हल्दी");
+    if (sub === "Whole Spices") return n.includes("जीरा");
+    if (sub === "Salt & Sugar") return n.includes("नमक") || n.includes("चीनी") || n.includes("salt");
+    if (sub === "Milk") return n.includes("दूध") || n.includes("milk");
+    if (sub === "Curd & Yogurt") return n.includes("दही");
+    if (sub === "Cheese & Butter") return n.includes("बटर") || n.includes("मक्खन");
+    if (sub === "Paneer") return n.includes("पनीर");
+    if (sub === "Glucose & Marie") return n.includes("बिस्कुट") || n.includes("पार्ले");
+    if (sub === "Potato Chips") return n.includes("चिप्स") || n.includes("लेज़");
+    if (sub === "Bhujia & Namkeen") return n.includes("भुजिया");
+    if (sub === "Tea") return n.includes("चाय");
+    if (sub === "Coffee") return n.includes("कॉफी");
+    if (sub === "Sugar") return n.includes("चीनी");
+    if (sub === "Noodles") return n.includes("मैगी") || n.includes("नूडल्स");
+    if (sub === "Soaps") return n.includes("साबुन") || n.includes("डिटॉल");
+    if (sub === "Dishwash") return n.includes("विम") || n.includes("बर्तन");
+    if (sub === "Detergent") return n.includes("सर्फ");
+    if (sub === "Agarbatti") return n.includes("अगरबत्ती");
+    if (sub === "Kapoor") return n.includes("कपूर");
+    return true;
+  }
+
   const filteredProducts = products.filter((p) => {
     const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = matchesBlinkitCategory(p, selectedCategory);
+    const matchesCategory = matchesBlinkitCategory(p, selectedCategory) && matchesSubCategory(p, selectedSubCat);
     return matchesSearch && matchesCategory;
   });
 
@@ -762,7 +859,38 @@ export default function ZavikGroceryStore() {
               </div>
 
               {fetching ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                <div className={SUBCATEGORY_CONFIG[selectedCategory] && !search ? "flex gap-2 items-start" : ""}>
+                {SUBCATEGORY_CONFIG[selectedCategory] && !search && (
+                  <aside className="w-[74px] shrink-0 bg-white rounded-2xl border border-gray-100 py-2 flex flex-col gap-2 sticky top-24 shadow-2xs">
+                    {SUBCATEGORY_CONFIG[selectedCategory].map((sub) => {
+                      const active = selectedSubCat === sub.name;
+                      return (
+                        <button
+                          key={sub.name}
+                          onClick={() => setSelectedSubCat(sub.name)}
+                          className={`relative flex flex-col items-center px-1 py-1.5 text-center transition ${
+                            active ? "bg-teal-50/60" : ""
+                          }`}
+                        >
+                          {active && (
+                            <span className="absolute right-0 top-2 bottom-2 w-1 bg-teal-700 rounded-l-full" />
+                          )}
+                          <div className={`w-12 h-12 rounded-full overflow-hidden flex items-center justify-center border p-1 bg-slate-50 ${
+                            active ? "border-teal-600 ring-2 ring-teal-100" : "border-gray-200"
+                          }`}>
+                            <img src={sub.img} alt={sub.name} className="w-full h-full object-contain" />
+                          </div>
+                          <span className={`text-[10px] leading-tight mt-1 line-clamp-2 ${
+                            active ? "font-black text-teal-900" : "font-semibold text-gray-600"
+                          }`}>
+                            {sub.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </aside>
+                )}
+                <div className={SUBCATEGORY_CONFIG[selectedCategory] && !search ? "flex-1 min-w-0 grid grid-cols-2 gap-2.5" : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"}>
                   {[...Array(6)].map((_, i) => (
                     <div
                       key={i}
@@ -856,6 +984,7 @@ export default function ZavikGroceryStore() {
                       </div>
                     );
                   })}
+                </div>
                 </div>
               )}
             </section>
