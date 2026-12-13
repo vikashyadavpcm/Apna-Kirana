@@ -1,28 +1,32 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   ArrowLeft,
   Camera,
   Package,
-  Wallet,
   HelpCircle,
   MapPin,
-  Heart,
   FileText,
-  CreditCard,
   Gift,
   Share2,
   Info,
   LogOut,
   ChevronRight,
+  ChevronDown,
   User,
   Sun,
   Moon,
-  Store,
-  Lock,
-  Bell,
+  Phone,
+  MessageCircle,
+  X,
+  Check,
+  Shield,
+  ScrollText,
 } from "lucide-react";
+
+const CROP_VIEWPORT = 260;
+const OUTPUT_SIZE = 300;
 
 export default function ProfileView({
   onBack,
@@ -34,6 +38,8 @@ export default function ProfileView({
   selectedLoc,
   onOpenLocation,
   onOpenParchi,
+  theme = "light",
+  onThemeChange,
 }) {
   const [editing, setEditing] = useState(false);
   const [tempName, setTempName] = useState(userName || "");
@@ -41,28 +47,30 @@ export default function ProfileView({
   const [myOrders, setMyOrders] = useState([]);
   const [showOrders, setShowOrders] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showOffers, setShowOffers] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
-  const [aboutSection, setAboutSection] = useState(null);
-  const [theme, setTheme] = useState("light");
+  const [aboutTab, setAboutTab] = useState(null);
 
-  // Photo Cropper States
+  // Touch Cropper States
   const [cropSrc, setCropSrc] = useState(null);
-  const [cropDims, setCropDims] = useState({ w: 1, h: 1 });
+  const [imgSize, setImgSize] = useState({ w: 1, h: 1 });
   const [zoom, setZoom] = useState(1);
-  const [offsetX, setOffsetX] = useState(0);
-  const [offsetY, setOffsetY] = useState(0);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const gestureRef = useRef({
+    mode: null,
+    startX: 0,
+    startY: 0,
+    startOffsetX: 0,
+    startOffsetY: 0,
+    startDist: 0,
+    startZoom: 1,
+  });
+  const cropImgRef = useRef(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem("zavik_theme") || "light";
-    setTheme(saved);
-  }, []);
-
-  function toggleTheme() {
-    const next = theme === "light" ? "dark" : "light";
-    setTheme(next);
-    localStorage.setItem("zavik_theme", next);
-    document.documentElement.setAttribute("data-theme", next);
-  }
+    setTempName(userName || "");
+    setTempPhone(userPhone || "");
+  }, [userName, userPhone]);
 
   useEffect(() => {
     if (showOrders && userPhone) {
@@ -77,62 +85,198 @@ export default function ProfileView({
     }
   }, [showOrders, userPhone]);
 
-  function handlePhotoUpload(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        const img = new window.Image();
-        img.onload = () => {
-          setCropDims({ w: img.naturalWidth, h: img.naturalHeight });
-          setCropSrc(reader.result);
-          setZoom(1);
-          setOffsetX(0);
-          setOffsetY(0);
-        };
-        img.src = reader.result;
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
+  function getBaseScale(w, h) {
+    return Math.max(CROP_VIEWPORT / w, CROP_VIEWPORT / h);
   }
 
-  function saveCroppedPhoto() {
-    if (!cropSrc) return;
-    const PREVIEW_SIZE = 220;
-    const EXPORT_SIZE = 300;
-    const img = new window.Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = EXPORT_SIZE;
-      canvas.height = EXPORT_SIZE;
-      const ctx = canvas.getContext("2d");
-
-      const baseScale = PREVIEW_SIZE / Math.min(img.naturalWidth, img.naturalHeight);
-      const dispW = img.naturalWidth * baseScale * zoom;
-      const dispH = img.naturalHeight * baseScale * zoom;
-      const ratio = EXPORT_SIZE / PREVIEW_SIZE;
-
-      const drawW = dispW * ratio;
-      const drawH = dispH * ratio;
-      const drawX = (EXPORT_SIZE - drawW) / 2 + offsetX * ratio;
-      const drawY = (EXPORT_SIZE - drawH) / 2 + offsetY * ratio;
-
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, EXPORT_SIZE, EXPORT_SIZE);
-      ctx.drawImage(img, drawX, drawY, drawW, drawH);
-
-      onPhotoChange(canvas.toDataURL("image/jpeg", 0.88));
-      setCropSrc(null);
+  function clampOffset(nextX, nextY, nextZoom, w = imgSize.w, h = imgSize.h) {
+    const base = getBaseScale(w, h);
+    const dispW = w * base * nextZoom;
+    const dispH = h * base * nextZoom;
+    const maxX = Math.max(0, (dispW - CROP_VIEWPORT) / 2);
+    const maxY = Math.max(0, (dispH - CROP_VIEWPORT) / 2);
+    return {
+      x: Math.min(maxX, Math.max(-maxX, nextX)),
+      y: Math.min(maxY, Math.max(-maxY, nextY)),
     };
-    img.src = cropSrc;
+  }
+
+  async function handlePhotoUpload(e) {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    try {
+      const bitmap = await createImageBitmap(file, { resizeWidth: 900 });
+      const targetW = bitmap.width;
+      const targetH = bitmap.height;
+
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = targetW;
+      tempCanvas.height = targetH;
+      const tCtx = tempCanvas.getContext("2d");
+      tCtx.drawImage(bitmap, 0, 0, targetW, targetH);
+      bitmap.close();
+
+      const resizedUrl = tempCanvas.toDataURL("image/jpeg", 0.85);
+      setImgSize({ w: targetW, h: targetH });
+      setZoom(1);
+      setOffset({ x: 0, y: 0 });
+      setCropSrc(resizedUrl);
+    } catch {
+      alert("Photo load nahi ho payi, kripya koi aur photo try karein.");
+    } finally {
+      input.value = "";
+    }
+  }
+
+  function getTouchDist(t1, t2) {
+    const dx = t1.clientX - t2.clientX;
+    const dy = t1.clientY - t2.clientY;
+    return Math.hypot(dx, dy);
+  }
+
+  function handleTouchStart(e) {
+    if (e.touches.length === 1) {
+      gestureRef.current = {
+        ...gestureRef.current,
+        mode: "drag",
+        startX: e.touches[0].clientX,
+        startY: e.touches[0].clientY,
+        startOffsetX: offset.x,
+        startOffsetY: offset.y,
+      };
+    } else if (e.touches.length === 2) {
+      gestureRef.current = {
+        ...gestureRef.current,
+        mode: "pinch",
+        startDist: getTouchDist(e.touches[0], e.touches[1]),
+        startZoom: zoom,
+        startOffsetX: offset.x,
+        startOffsetY: offset.y,
+      };
+    }
+  }
+
+  function handleTouchMove(e) {
+    if (e.touches.length === 1 && gestureRef.current.mode === "drag") {
+      const dx = e.touches[0].clientX - gestureRef.current.startX;
+      const dy = e.touches[0].clientY - gestureRef.current.startY;
+      setOffset(
+        clampOffset(
+          gestureRef.current.startOffsetX + dx,
+          gestureRef.current.startOffsetY + dy,
+          zoom
+        )
+      );
+    } else if (e.touches.length === 2 && gestureRef.current.mode === "pinch") {
+      const dist = getTouchDist(e.touches[0], e.touches[1]);
+      if (gestureRef.current.startDist > 0) {
+        const nextZoom = Math.min(
+          4,
+          Math.max(
+            1,
+            gestureRef.current.startZoom * (dist / gestureRef.current.startDist)
+          )
+        );
+        setZoom(nextZoom);
+        setOffset((prev) => clampOffset(prev.x, prev.y, nextZoom));
+      }
+    }
+  }
+
+  function handleTouchEnd(e) {
+    if (e.touches.length === 1) {
+      gestureRef.current = {
+        ...gestureRef.current,
+        mode: "drag",
+        startX: e.touches[0].clientX,
+        startY: e.touches[0].clientY,
+        startOffsetX: offset.x,
+        startOffsetY: offset.y,
+      };
+    } else if (e.touches.length === 0) {
+      gestureRef.current.mode = null;
+    }
+  }
+
+  function handleMouseDown(e) {
+    e.preventDefault();
+    gestureRef.current = {
+      ...gestureRef.current,
+      mode: "drag",
+      startX: e.clientX,
+      startY: e.clientY,
+      startOffsetX: offset.x,
+      startOffsetY: offset.y,
+    };
+  }
+
+  function handleMouseMove(e) {
+    if (gestureRef.current.mode !== "drag") return;
+    const dx = e.clientX - gestureRef.current.startX;
+    const dy = e.clientY - gestureRef.current.startY;
+    setOffset(
+      clampOffset(
+        gestureRef.current.startOffsetX + dx,
+        gestureRef.current.startOffsetY + dy,
+        zoom
+      )
+    );
+  }
+
+  function handleMouseUp() {
+    gestureRef.current.mode = null;
+  }
+
+  function handleWheel(e) {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.12 : -0.12;
+    const nextZoom = Math.min(4, Math.max(1, zoom + delta));
+    setZoom(nextZoom);
+    setOffset((prev) => clampOffset(prev.x, prev.y, nextZoom));
+  }
+
+  function handleSaveCroppedPhoto() {
+    const imgEl = cropImgRef.current;
+    if (!imgEl) return;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = OUTPUT_SIZE;
+    canvas.height = OUTPUT_SIZE;
+    const ctx = canvas.getContext("2d");
+
+    const base = getBaseScale(imgSize.w, imgSize.h);
+    const dispW = imgSize.w * base * zoom;
+    const dispH = imgSize.h * base * zoom;
+    const ratio = OUTPUT_SIZE / CROP_VIEWPORT;
+
+    const drawW = dispW * ratio;
+    const drawH = dispH * ratio;
+    const drawX = (OUTPUT_SIZE - drawW) / 2 + offset.x * ratio;
+    const drawY = (OUTPUT_SIZE - drawH) / 2 + offset.y * ratio;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
+    ctx.drawImage(imgEl, drawX, drawY, drawW, drawH);
+
+    onPhotoChange(canvas.toDataURL("image/jpeg", 0.9));
+    setCropSrc(null);
+  }
+
+  function handleToggleTheme(nextTheme) {
+    if (onThemeChange) {
+      onThemeChange(nextTheme);
+    } else {
+      localStorage.setItem("zavik_theme", nextTheme);
+      document.documentElement.setAttribute("data-theme", nextTheme);
+    }
   }
 
   async function handleShareApp() {
     const shareData = {
-      title: "Zavik — Groceries in Minutes",
-      text: "Order fresh groceries and daily essentials in 20 minutes on Zavik!",
+      title: "Zavik — Groceries in minutes",
+      text: "Order fresh groceries in 20 minutes from Zavik!",
       url: window.location.origin,
     };
     if (navigator.share) {
@@ -141,103 +285,115 @@ export default function ProfileView({
       } catch {}
     } else {
       navigator.clipboard?.writeText(window.location.origin);
-      alert("App link copied to clipboard!");
+      alert("App link copied!");
     }
+  }
+
+  function handleLogout() {
+    localStorage.removeItem("zavik_user");
+    onSaveUser("", "");
+    onPhotoChange("");
+    onBack();
   }
 
   if (showAbout) {
     return (
-      <div className="min-h-screen bg-slate-50 pb-12 font-sans">
-        <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
+      <div className="min-h-screen bg-slate-50 text-gray-900 pb-12 font-sans">
+        <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
           <button
             onClick={() => {
               setShowAbout(false);
-              setAboutSection(null);
+              setAboutTab(null);
             }}
-            className="w-9 h-9 rounded-full bg-slate-50 border border-gray-200 flex items-center justify-center text-gray-800"
+            className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-gray-800"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-base font-extrabold text-gray-900">About Us</h1>
+          <h1 className="text-base font-bold text-gray-900">About Us</h1>
         </div>
 
-        <div className="max-w-lg mx-auto bg-white mt-2 p-5 space-y-4 border-y border-gray-100">
+        <div className="p-5 max-w-xl mx-auto space-y-4">
           <div className="flex items-baseline gap-2.5">
-            <h2 className="text-2xl font-extrabold text-gray-900">About Us</h2>
-            <span className="text-sm font-semibold text-gray-500">v1.0.0</span>
+            <h2 className="text-2xl font-black text-teal-900">About Us</h2>
+            <span className="text-xs font-semibold text-gray-500">v1.0.0</span>
           </div>
 
-          <p className="text-sm text-gray-600 leading-relaxed">
-            <strong>Zavik</strong> is Alwar&apos;s fast and reliable online grocery shopping
-            platform, built to bring everyday essentials right to your doorstep in minutes. From
-            atta, rice, dals, cooking oils, and spices to fresh dairy, snacks, beverages, and
-            household care, you can order everything at fair local prices in just a few taps.
-          </p>
+          <div className="text-sm text-gray-600 leading-relaxed space-y-3">
+            <p>
+              Zavik is your neighborhood&apos;s trusted instant grocery shopping
+              platform. Our app is transforming the way customers shop for daily
+              essentials — delivering fresh staples, atta, rice, pulses, cooking
+              oils, dairy, snacks, and household items straight to your doorstep
+              in just 20 minutes.
+            </p>
+            <p>
+              Whether it&apos;s milk for your morning chai, spices for dinner,
+              or a handwritten ration slip (parchi), Zavik brings quality
+              products at fair kirana prices so you can save time for what
+              matters most.
+            </p>
+            <p className="text-xs text-gray-500 pt-1">
+              Zavik Grocery Wala operates locally in Alwar, Rajasthan with
+              direct doorstep delivery from 7:00 AM to 10:00 PM daily.
+            </p>
+          </div>
 
-          <p className="text-sm text-gray-600 leading-relaxed">
-            Our superfast delivery service aims to save your time and fulfill your daily needs in a
-            way that is simple and frictionless—whether you pick items from our catalog or simply
-            upload a photo of your handwritten ration slip.
-          </p>
-
-          <p className="text-sm text-gray-600 leading-relaxed">
-            &apos;Zavik&apos; is owned and operated locally by{" "}
-            <strong>Zavik Grocery Store (Alwar)</strong>, committed to quality products, honest
-            pricing, and quick neighborhood delivery.
-          </p>
-        </div>
-
-        <div className="max-w-lg mx-auto bg-white mt-3 divide-y border-y border-gray-100">
-          <div>
+          <div className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100 overflow-hidden mt-4">
             <button
-              onClick={() => setAboutSection(aboutSection === "privacy" ? null : "privacy")}
-              className="w-full px-5 py-4 flex items-center justify-between text-left text-base font-semibold text-gray-800"
+              onClick={() =>
+                setAboutTab(aboutTab === "privacy" ? null : "privacy")
+              }
+              className="w-full px-4 py-3.5 flex items-center justify-between text-left"
             >
-              <span>Privacy Policy</span>
-              <ChevronRight
-                className={`w-4 h-4 text-gray-400 transition ${
-                  aboutSection === "privacy" ? "rotate-90" : ""
+              <span className="flex items-center gap-2.5 text-sm font-semibold text-gray-800">
+                <Shield className="w-4 h-4 text-teal-700" />
+                Privacy Policy
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-gray-400 transition-transform ${
+                  aboutTab === "privacy" ? "rotate-180" : ""
                 }`}
               />
             </button>
-            {aboutSection === "privacy" && (
-              <div className="px-5 pb-4 text-xs text-gray-600 space-y-2 leading-relaxed">
+            {aboutTab === "privacy" && (
+              <div className="px-4 py-3 bg-slate-50 text-xs text-gray-600 leading-relaxed space-y-2">
                 <p>
-                  • Zavik collects only the details needed to deliver your order, such as your name,
-                  phone number, delivery address, optional GPS location pin, and uploaded ration
-                  slips.
+                  We collect only your name, phone number, delivery address/GPS
+                  location, and uploaded ration slips solely to fulfill and
+                  deliver your orders accurately.
                 </p>
                 <p>
-                  • Your profile photo and theme preferences are stored locally on your device. We
-                  never sell or share your personal information with third-party marketers.
+                  Your profile photo and preferences stay stored locally on your
+                  device, and your contact details are never sold or shared with
+                  third-party marketers.
                 </p>
               </div>
             )}
-          </div>
 
-          <div>
             <button
-              onClick={() => setAboutSection(aboutSection === "terms" ? null : "terms")}
-              className="w-full px-5 py-4 flex items-center justify-between text-left text-base font-semibold text-gray-800"
+              onClick={() => setAboutTab(aboutTab === "terms" ? null : "terms")}
+              className="w-full px-4 py-3.5 flex items-center justify-between text-left"
             >
-              <span>Terms &amp; Conditions</span>
-              <ChevronRight
-                className={`w-4 h-4 text-gray-400 transition ${
-                  aboutSection === "terms" ? "rotate-90" : ""
+              <span className="flex items-center gap-2.5 text-sm font-semibold text-gray-800">
+                <ScrollText className="w-4 h-4 text-teal-700" />
+                Terms &amp; Conditions
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-gray-400 transition-transform ${
+                  aboutTab === "terms" ? "rotate-180" : ""
                 }`}
               />
             </button>
-            {aboutSection === "terms" && (
-              <div className="px-5 pb-4 text-xs text-gray-600 space-y-2 leading-relaxed">
+            {aboutTab === "terms" && (
+              <div className="px-4 py-3 bg-slate-50 text-xs text-gray-600 leading-relaxed space-y-2">
                 <p>
-                  • Delivery is currently available in local Alwar areas between 7:00 AM and 10:00
-                  PM. Orders of ₹199 and above qualify for FREE delivery (₹20 delivery fee applies
-                  below ₹199).
+                  Orders above ₹199 qualify for free doorstep delivery; a flat
+                  ₹20 delivery fee applies to orders below ₹199.
                 </p>
                 <p>
-                  • Payments can be made via Cash on Delivery (COD) or UPI. In case of a damaged
-                  or incorrect item, please contact support within 2 hours of delivery for a quick
-                  replacement.
+                  Estimated delivery time is 20–30 minutes depending on distance
+                  and traffic. Cash on Delivery (COD) and UPI payments are
+                  accepted upon verification.
                 </p>
               </div>
             )}
@@ -247,9 +403,9 @@ export default function ProfileView({
     );
   }
 
-  const previewBaseScale = 220 / Math.min(cropDims.w, cropDims.h);
-  const previewW = cropDims.w * previewBaseScale * zoom;
-  const previewH = cropDims.h * previewBaseScale * zoom;
+  const baseScale = getBaseScale(imgSize.w, imgSize.h);
+  const previewW = imgSize.w * baseScale * zoom;
+  const previewH = imgSize.h * baseScale * zoom;
 
   return (
     <div className="min-h-screen bg-slate-50 pb-12 font-sans">
@@ -262,25 +418,34 @@ export default function ProfileView({
           <ArrowLeft className="w-5 h-5" />
         </button>
 
-        <div className="relative w-24 h-24 mx-auto mt-2">
+        <label className="relative w-24 h-24 mx-auto mt-2 block cursor-pointer">
           <div className="w-24 h-24 rounded-full bg-white shadow-md overflow-hidden flex items-center justify-center border-2 border-amber-300">
             {userPhoto ? (
-              <img src={userPhoto} alt="User" className="w-full h-full object-cover" />
+              <img
+                src={userPhoto}
+                alt="User"
+                className="w-full h-full object-cover"
+              />
             ) : (
               <User className="w-12 h-12 text-teal-800" />
             )}
           </div>
-          <label className="cursor-pointer absolute bottom-0 right-0 bg-amber-400 text-teal-950 p-1.5 rounded-full shadow border border-white">
+          <span className="absolute bottom-0 right-0 bg-amber-400 text-teal-950 p-1.5 rounded-full shadow border border-white">
             <Camera className="w-4 h-4" />
-            <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
-          </label>
-        </div>
+          </span>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handlePhotoUpload}
+            className="hidden"
+          />
+        </label>
 
         <h1 className="text-xl font-black text-gray-900 mt-3">
           {userName || "Your account"}
         </h1>
         <p className="text-xs font-semibold text-gray-600">
-          {userPhone || "Tap below to add your name & phone"}
+          {userPhone || "Tap edit below to add your name & number"}
         </p>
 
         {!editing ? (
@@ -294,346 +459,364 @@ export default function ProfileView({
           <div className="max-w-xs mx-auto mt-3 bg-white p-3 rounded-2xl shadow-sm space-y-2">
             <input
               type="text"
-              placeholder="Your full name"
+              placeholder="Your Name"
               value={tempName}
               onChange={(e) => setTempName(e.target.value)}
               className="w-full border p-2 rounded-lg text-xs"
             />
             <input
               type="tel"
-              placeholder="10-digit mobile number"
+              placeholder="10-digit Mobile Number"
               value={tempPhone}
               onChange={(e) => setTempPhone(e.target.value)}
               className="w-full border p-2 rounded-lg text-xs"
             />
-            <button
-              onClick={() => {
-                onSaveUser(tempName.trim(), tempPhone.trim());
-                setEditing(false);
-              }}
-              className="w-full bg-teal-800 text-white py-1.5 rounded-lg text-xs font-bold"
-            >
-              Save
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setEditing(false)}
+                className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  onSaveUser(tempName.trim(), tempPhone.trim());
+                  setEditing(false);
+                }}
+                className="flex-1 bg-teal-900 text-white py-2 rounded-lg text-xs font-bold"
+              >
+                Save
+              </button>
+            </div>
           </div>
         )}
       </div>
 
-      <div className="max-w-lg mx-auto px-4 space-y-4">
-        {/* 3 Quick Action Cards */}
+      {/* Main Content */}
+      <div className="px-4 max-w-xl mx-auto space-y-4">
+        {/* Quick Grid */}
         <div className="grid grid-cols-3 gap-2.5">
           <button
-            onClick={() => {
-              setShowOrders(!showOrders);
-              setShowHelp(false);
-            }}
-            className="bg-white p-3 rounded-2xl shadow-xs border border-gray-100 flex flex-col items-center gap-1.5"
+            onClick={() => setShowOrders(!showOrders)}
+            className="bg-white p-3 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center gap-1.5"
           >
-            <Package className="w-6 h-6 text-teal-800" />
-            <span className="text-xs font-bold text-gray-800">Your orders</span>
+            <Package className="w-5 h-5 text-teal-800" />
+            <span className="text-[11px] font-bold text-gray-800">
+              Your orders
+            </span>
           </button>
+
           <button
-            onClick={() => alert("Enjoy FREE delivery on all orders of ₹199 and above!")}
-            className="bg-white p-3 rounded-2xl shadow-xs border border-gray-100 flex flex-col items-center gap-1.5"
+            onClick={() => setShowOffers(!showOffers)}
+            className="bg-white p-3 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center gap-1.5"
           >
-            <Wallet className="w-6 h-6 text-amber-500" />
-            <span className="text-xs font-bold text-gray-800">Zavik Offers</span>
+            <Gift className="w-5 h-5 text-amber-500" />
+            <span className="text-[11px] font-bold text-gray-800">
+              Zavik Offers
+            </span>
           </button>
+
           <button
-            onClick={() => {
-              setShowHelp(!showHelp);
-              setShowOrders(false);
-            }}
-            className="bg-white p-3 rounded-2xl shadow-xs border border-gray-100 flex flex-col items-center gap-1.5"
+            onClick={() => setShowHelp(!showHelp)}
+            className="bg-white p-3 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center gap-1.5"
           >
-            <HelpCircle className="w-6 h-6 text-teal-800" />
-            <span className="text-xs font-bold text-gray-800">Need help?</span>
+            <HelpCircle className="w-5 h-5 text-teal-800" />
+            <span className="text-[11px] font-bold text-gray-800">
+              Need help?
+            </span>
           </button>
         </div>
 
-        {/* My Orders Expandable */}
+        {/* Orders Drawer */}
         {showOrders && (
-          <div className="bg-white rounded-2xl p-4 border border-teal-200 space-y-2">
-            <h3 className="text-xs font-extrabold text-teal-900">Your Past Orders</h3>
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">
+            <div className="flex justify-between items-center">
+              <h3 className="font-bold text-sm text-gray-900">Recent Orders</h3>
+              <button
+                onClick={() => setShowOrders(false)}
+                className="text-xs text-gray-400"
+              >
+                Close
+              </button>
+            </div>
             {!userPhone ? (
               <p className="text-xs text-gray-500">
-                Save your 10-digit phone number in &quot;Edit Profile&quot; above to view orders.
+                Save your mobile number in Edit Profile to view past orders.
               </p>
             ) : myOrders.length === 0 ? (
-              <p className="text-xs text-gray-500">No orders found for this number yet.</p>
+              <p className="text-xs text-gray-500">No orders found yet.</p>
             ) : (
-              myOrders.map((o) => (
-                <div key={o.id} className="text-xs border-t pt-2 flex justify-between">
-                  <span>
-                    Order #{o.id} • {o.status || "Pending"}
-                  </span>
-                  <span className="font-bold">₹{o.total_amount}</span>
-                </div>
-              ))
+              <div className="space-y-2 max-h-60 overflow-y-auto">
+                {myOrders.map((o) => (
+                  <div
+                    key={o.id}
+                    className="p-2.5 rounded-xl bg-slate-50 border border-gray-100 text-xs flex justify-between items-center"
+                  >
+                    <div>
+                      <p className="font-bold text-gray-900">
+                        ₹{o.total_amount} • {o.status || "Pending"}
+                      </p>
+                      <p className="text-[11px] text-gray-500">
+                        {new Date(o.created_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-teal-100 text-teal-900 font-semibold text-[10px]">
+                      {o.status || "Placed"}
+                    </span>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         )}
 
-        {/* In-App Help Center */}
+        {/* Offers Drawer */}
+        {showOffers && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-1.5">
+            <div className="flex justify-between items-center">
+              <h3 className="font-bold text-sm text-amber-950">
+                Active Store Offers
+              </h3>
+              <button
+                onClick={() => setShowOffers(false)}
+                className="text-xs text-amber-700"
+              >
+                Close
+              </button>
+            </div>
+            <p className="text-xs text-amber-900">
+              • Free doorstep delivery on all orders ₹199 and above!
+            </p>
+            <p className="text-xs text-amber-900">
+              • Flat ₹20 delivery fee on orders under ₹199.
+            </p>
+          </div>
+        )}
+
+        {/* Need Help Center */}
         {showHelp && (
-          <div className="bg-white rounded-2xl p-4 border border-teal-200 space-y-2 text-xs text-gray-700">
-            <h3 className="font-extrabold text-teal-900">Zavik Help Center</h3>
-            <p>• <strong>Delivery Hours:</strong> 7:00 AM to 10:00 PM (20–30 minutes)</p>
-            <p>• <strong>Payments:</strong> Cash on Delivery (COD) and UPI available</p>
-            <p>• <strong>Replacements:</strong> Wrong or damaged items replaced within 2 hours</p>
-            <a
-              href="tel:8741883697"
-              className="inline-block mt-1 bg-teal-800 text-white px-3 py-1.5 rounded-lg font-bold"
-            >
-              📞 Call Store Support
-            </a>
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">
+            <div className="flex justify-between items-center">
+              <h3 className="font-bold text-sm text-gray-900">
+                Zavik Help Center
+              </h3>
+              <button
+                onClick={() => setShowHelp(false)}
+                className="text-xs text-gray-400"
+              >
+                Close
+              </button>
+            </div>
+            <p className="text-xs text-gray-600">
+              Store Hours: 7:00 AM – 10:00 PM • Delivery within 20–30 mins
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href="tel:8741883697"
+                className="flex items-center justify-center gap-1.5 bg-teal-900 text-white py-2.5 rounded-xl text-xs font-bold"
+              >
+                <Phone className="w-3.5 h-3.5" /> Call Support
+              </a>
+              <a
+                href="https://wa.me/918741883697?text=Hi%20Zavik%20Support%2C%20I%20need%20help%20with%20my%20order."
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-center gap-1.5 bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold"
+              >
+                <MessageCircle className="w-3.5 h-3.5" /> WhatsApp Us
+              </a>
+            </div>
           </div>
         )}
 
-        {/* Appearance Light / Dark Toggle */}
-        <button
-          onClick={toggleTheme}
-          className="w-full bg-white rounded-2xl border border-gray-100 px-4 py-3.5 flex items-center justify-between text-sm text-gray-800"
-        >
-          <span className="flex items-center gap-3 font-semibold">
+        {/* Appearance Section */}
+        <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center justify-between">
+          <div className="flex items-center gap-3">
             {theme === "dark" ? (
-              <Moon className="w-4 h-4 text-amber-400" />
+              <Moon className="w-5 h-5 text-amber-400" />
             ) : (
-              <Sun className="w-4 h-4 text-teal-800" />
+              <Sun className="w-5 h-5 text-amber-500" />
             )}
-            Appearance
-          </span>
-          <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 uppercase">
-            {theme === "dark" ? "DARK 🌙" : "LIGHT ☀️"}
-          </span>
-        </button>
-
-        {/* Your Information */}
-        <div className="bg-white rounded-2xl border border-gray-100 divide-y overflow-hidden">
-          <p className="px-4 py-2.5 text-xs font-extrabold text-gray-500 bg-slate-50">
-            Your information
-          </p>
-          <button
-            onClick={onOpenLocation}
-            className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
-          >
-            <span className="flex items-center gap-3 font-semibold">
-              <MapPin className="w-4 h-4 text-teal-800" />
-              Address book ({selectedLoc?.label || "Alwar"})
-            </span>
-            <ChevronRight className="w-4 h-4 text-gray-400" />
-          </button>
-          <button
-            onClick={() => {
-              onBack();
-              onOpenParchi();
-            }}
-            className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
-          >
-            <span className="flex items-center gap-3 font-semibold">
-              <FileText className="w-4 h-4 text-teal-800" />
-              Upload Ration Slip
-            </span>
-            <ChevronRight className="w-4 h-4 text-gray-400" />
-          </button>
-          <button
-            onClick={() => alert("Wishlist feature is coming soon!")}
-            className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
-          >
-            <span className="flex items-center gap-3 font-semibold">
-              <Heart className="w-4 h-4 text-teal-800" />
-              Your wishlist
-            </span>
-            <ChevronRight className="w-4 h-4 text-gray-400" />
-          </button>
+            <div>
+              <p className="text-sm font-bold text-gray-900">Appearance</p>
+              <p className="text-[11px] text-gray-500">
+                {theme === "dark" ? "Dark theme active" : "Light theme active"}
+              </p>
+            </div>
+          </div>
+          <div className="flex bg-slate-100 p-1 rounded-xl">
+            <button
+              onClick={() => handleToggleTheme("light")}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                theme === "light"
+                  ? "bg-white text-teal-900 shadow-sm"
+                  : "text-gray-500"
+              }`}
+            >
+              Light
+            </button>
+            <button
+              onClick={() => handleToggleTheme("dark")}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                theme === "dark"
+                  ? "bg-teal-900 text-white shadow-sm"
+                  : "text-gray-500"
+              }`}
+            >
+              Dark
+            </button>
+          </div>
         </div>
 
-        {/* Payment and Coupons */}
-        <div className="bg-white rounded-2xl border border-gray-100 divide-y overflow-hidden">
-          <p className="px-4 py-2.5 text-xs font-extrabold text-gray-500 bg-slate-50">
-            Payment and coupons
-          </p>
-          <div className="px-4 py-3 flex items-center justify-between text-sm text-gray-800">
-            <span className="flex items-center gap-3 font-semibold">
-              <CreditCard className="w-4 h-4 text-teal-800" />
-              Payment settings (COD / UPI)
-            </span>
+        {/* Account Preferences */}
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 divide-y divide-gray-100 overflow-hidden">
+          <button
+            onClick={onOpenLocation}
+            className="w-full px-4 py-3.5 flex items-center justify-between"
+          >
+            <div className="flex items-center gap-3 text-left">
+              <MapPin className="w-5 h-5 text-teal-800" />
+              <div>
+                <p className="text-sm font-semibold text-gray-800">
+                  Saved Address
+                </p>
+                <p className="text-[11px] text-gray-500 line-clamp-1">
+                  {selectedLoc || "Set your delivery location"}
+                </p>
+              </div>
+            </div>
             <ChevronRight className="w-4 h-4 text-gray-400" />
-          </div>
-          <div className="px-4 py-3 flex items-center justify-between text-sm text-gray-800">
-            <span className="flex items-center gap-3 font-semibold">
-              <Gift className="w-4 h-4 text-teal-800" />
-              Your collected rewards
-            </span>
+          </button>
+
+          <button
+            onClick={onOpenParchi}
+            className="w-full px-4 py-3.5 flex items-center justify-between"
+          >
+            <div className="flex items-center gap-3">
+              <FileText className="w-5 h-5 text-teal-800" />
+              <span className="text-sm font-semibold text-gray-800">
+                Upload Ration Slip (Parchi)
+              </span>
+            </div>
             <ChevronRight className="w-4 h-4 text-gray-400" />
-          </div>
+          </button>
         </div>
 
         {/* Other Information */}
-        <div className="bg-white rounded-2xl border border-gray-100 divide-y overflow-hidden">
-          <p className="px-4 py-2.5 text-xs font-extrabold text-gray-500 bg-slate-50">
+        <div>
+          <h2 className="text-xs font-bold uppercase tracking-wider text-gray-500 px-1 mb-2">
             Other Information
-          </p>
-          <button
-            onClick={handleShareApp}
-            className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
-          >
-            <span className="flex items-center gap-3 font-semibold">
-              <Share2 className="w-4 h-4 text-teal-800" />
-              Share the app
-            </span>
-            <ChevronRight className="w-4 h-4 text-gray-400" />
-          </button>
-          <button
-            onClick={() => setShowAbout(true)}
-            className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
-          >
-            <span className="flex items-center gap-3 font-semibold">
-              <Info className="w-4 h-4 text-teal-800" />
-              About us
-            </span>
-            <ChevronRight className="w-4 h-4 text-gray-400" />
-          </button>
-          <button
-            onClick={() => alert("To sell on Zavik, contact our store team at 8741883697.")}
-            className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
-          >
-            <span className="flex items-center gap-3 font-semibold">
-              <Store className="w-4 h-4 text-teal-800" />
-              Sell on Zavik
-            </span>
-            <ChevronRight className="w-4 h-4 text-gray-400" />
-          </button>
-          <button
-            onClick={() => {
-              setShowAbout(true);
-              setAboutSection("privacy");
-            }}
-            className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
-          >
-            <span className="flex items-center gap-3 font-semibold">
-              <Lock className="w-4 h-4 text-teal-800" />
-              Account privacy
-            </span>
-            <ChevronRight className="w-4 h-4 text-gray-400" />
-          </button>
-          <button
-            onClick={() => alert("Order status and offer notifications are enabled.")}
-            className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-slate-50"
-          >
-            <span className="flex items-center gap-3 font-semibold">
-              <Bell className="w-4 h-4 text-teal-800" />
-              Notification preferences
-            </span>
-            <ChevronRight className="w-4 h-4 text-gray-400" />
-          </button>
+          </h2>
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 divide-y divide-gray-100 overflow-hidden">
+            <button
+              onClick={handleShareApp}
+              className="w-full px-4 py-3.5 flex items-center justify-between"
+            >
+              <div className="flex items-center gap-3">
+                <Share2 className="w-5 h-5 text-gray-600" />
+                <span className="text-sm font-semibold text-gray-800">
+                  Share the app
+                </span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            </button>
+
+            <button
+              onClick={() => setShowAbout(true)}
+              className="w-full px-4 py-3.5 flex items-center justify-between"
+            >
+              <div className="flex items-center gap-3">
+                <Info className="w-5 h-5 text-gray-600" />
+                <span className="text-sm font-semibold text-gray-800">
+                  About us
+                </span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            </button>
+          </div>
         </div>
 
         {/* Log out */}
         <button
-          onClick={() => {
-            localStorage.removeItem("zavik_user_photo");
-            localStorage.removeItem("zavik_user_info");
-            onPhotoChange(null);
-            onSaveUser("", "");
-            onBack();
-          }}
-          className="w-full bg-white rounded-2xl border border-gray-100 px-4 py-3.5 flex items-center justify-between text-sm font-bold text-red-600"
+          onClick={handleLogout}
+          className="w-full bg-white rounded-2xl px-4 py-3.5 shadow-sm border border-gray-100 flex items-center justify-between"
         >
-          <span className="flex items-center gap-3">
-            <LogOut className="w-4 h-4" /> Log out / Reset Profile
-          </span>
+          <div className="flex items-center gap-3">
+            <LogOut className="w-5 h-5 text-red-500" />
+            <span className="text-sm font-semibold text-red-600">Log out</span>
+          </div>
           <ChevronRight className="w-4 h-4 text-gray-400" />
         </button>
 
-        {/* Bottom Zavik Branding */}
-        <div className="pt-4 pb-2 text-center select-none">
-          <p className="text-3xl font-black tracking-tight text-gray-400/70">zavik</p>
-          <p className="text-xs font-bold text-gray-400">v1.0.0</p>
+        {/* Bottom Branding */}
+        <div className="text-center pt-4 pb-2 select-none">
+          <p className="text-2xl font-black tracking-tight text-gray-300">
+            zavik
+          </p>
+          <p className="text-[11px] font-semibold text-gray-400">v1.0.0</p>
         </div>
       </div>
 
-      {/* Profile Photo Cropper Modal */}
+      {/* Professional Touch-First Circular Photo Cropper Modal */}
       {cropSrc && (
-        <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
-            <div className="flex justify-between items-center">
-              <h2 className="font-extrabold text-sm text-gray-900">Crop Profile Photo</h2>
-              <button
-                onClick={() => setCropSrc(null)}
-                className="text-xs font-bold text-gray-500"
-              >
-                Cancel ✕
-              </button>
-            </div>
+        <div className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-4 select-none">
+          <div className="flex items-center justify-between text-white pt-1">
+            <button
+              onClick={() => setCropSrc(null)}
+              className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-sm font-bold tracking-wide">Move and Scale</h3>
+            <div className="w-10" />
+          </div>
 
-            <div className="relative w-[220px] h-[220px] mx-auto bg-gray-900 rounded-2xl overflow-hidden flex items-center justify-center">
+          <div className="flex-1 flex flex-col items-center justify-center gap-4">
+            <div
+              style={{ width: CROP_VIEWPORT, height: CROP_VIEWPORT }}
+              className="relative overflow-hidden rounded-full border-2 border-white shadow-2xl touch-none cursor-grab active:cursor-grabbing bg-black"
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+              onMouseLeave={handleMouseUp}
+              onWheel={handleWheel}
+            >
               <img
+                ref={cropImgRef}
                 src={cropSrc}
                 alt="Crop preview"
+                draggable={false}
                 style={{
-                  width: `${previewW}px`,
-                  height: `${previewH}px`,
+                  width: previewW,
+                  height: previewH,
                   maxWidth: "none",
-                  transform: `translate(${offsetX}px, ${offsetY}px)`,
+                  position: "absolute",
+                  left: "50%",
+                  top: "50%",
+                  transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px))`,
                 }}
               />
-              <div className="pointer-events-none absolute inset-0 rounded-full border-4 border-amber-400 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
             </div>
+            <p className="text-xs text-white/60 font-medium">
+              Drag with 1 finger • Pinch with 2 fingers to zoom
+            </p>
+          </div>
 
-            <div className="space-y-2.5 text-xs font-bold text-gray-700">
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span>Zoom</span>
-                  <span>{zoom.toFixed(1)}x</span>
-                </div>
-                <input
-                  type="range"
-                  min="1"
-                  max="3"
-                  step="0.05"
-                  value={zoom}
-                  onChange={(e) => setZoom(Number(e.target.value))}
-                  className="w-full accent-teal-800"
-                />
-              </div>
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span>Left / Right</span>
-                  <span>{offsetX}px</span>
-                </div>
-                <input
-                  type="range"
-                  min="-120"
-                  max="120"
-                  step="2"
-                  value={offsetX}
-                  onChange={(e) => setOffsetX(Number(e.target.value))}
-                  className="w-full accent-teal-800"
-                />
-              </div>
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span>Up / Down</span>
-                  <span>{offsetY}px</span>
-                </div>
-                <input
-                  type="range"
-                  min="-120"
-                  max="120"
-                  step="2"
-                  value={offsetY}
-                  onChange={(e) => setOffsetY(Number(e.target.value))}
-                  className="w-full accent-teal-800"
-                />
-              </div>
-            </div>
-
+          <div className="flex gap-3 pb-2 max-w-sm w-full mx-auto">
             <button
-              onClick={saveCroppedPhoto}
-              className="w-full bg-teal-800 hover:bg-teal-900 text-white py-3 rounded-xl font-extrabold text-sm shadow"
+              onClick={() => setCropSrc(null)}
+              className="flex-1 py-3 rounded-xl bg-white/15 text-white text-sm font-bold"
             >
-              Save Photo ✅
+              Cancel
+            </button>
+            <button
+              onClick={handleSaveCroppedPhoto}
+              className="flex-1 py-3 rounded-xl bg-amber-400 text-teal-950 text-sm font-black flex items-center justify-center gap-1.5"
+            >
+              <Check className="w-4 h-4" /> Set Profile Photo
             </button>
           </div>
         </div>
