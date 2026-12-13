@@ -17,6 +17,8 @@ import {
   LogOut,
   ChevronRight,
   User,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 export default function ProfileView({
@@ -36,6 +38,19 @@ export default function ProfileView({
   const [myOrders, setMyOrders] = useState([]);
   const [showOrders, setShowOrders] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [theme, setTheme] = useState("light");
+
+  useEffect(() => {
+    const saved = localStorage.getItem("zavik_theme") || "light";
+    setTheme(saved);
+  }, []);
+
+  function toggleTheme() {
+    const next = theme === "light" ? "dark" : "light";
+    setTheme(next);
+    localStorage.setItem("zavik_theme", next);
+    document.documentElement.setAttribute("data-theme", next);
+  }
 
   useEffect(() => {
     if (showOrders && userPhone) {
@@ -216,6 +231,24 @@ export default function ProfileView({
             </a>
           </div>
         )}
+
+        {/* Appearance Light / Dark Toggle */}
+        <button
+          onClick={toggleTheme}
+          className="w-full bg-white rounded-2xl border border-gray-100 px-4 py-3.5 flex items-center justify-between text-sm text-gray-800"
+        >
+          <span className="flex items-center gap-3 font-semibold">
+            {theme === "dark" ? (
+              <Moon className="w-4 h-4 text-amber-400" />
+            ) : (
+              <Sun className="w-4 h-4 text-teal-800" />
+            )}
+            Appearance
+          </span>
+          <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 uppercase">
+            {theme === "dark" ? "DARK 🌙" : "LIGHT ☀️"}
+          </span>
+        </button>
 
         {/* Your Information */}
         <div className="bg-white rounded-2xl border border-gray-100 divide-y overflow-hidden">
