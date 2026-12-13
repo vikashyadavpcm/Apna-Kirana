@@ -108,6 +108,7 @@ export default function ZavikGroceryStore() {
   const [cart, setCart] = useState({});
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("सभी");
+  const [showCategoriesPage, setShowCategoriesPage] = useState(false);
   const [showCheckout, setShowCheckout] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
 
@@ -377,9 +378,88 @@ export default function ZavikGroceryStore() {
       };
     });
 
+  
+  const BLINKIT_SECTIONS = [
+    {
+      title: "Grocery & Kitchen",
+      items: [
+        { name: "Vegetables & Fruits", emoji: "🥦🍅", imgs: [] },
+        { name: "Atta, Rice & Dal", imgs: ["/products/atta.jpg", "/products/toor-dal.jpg"] },
+        { name: "Oil, Ghee & Masala", imgs: ["/products/mustard-oil.jpg", "/products/mirch.jpg"] },
+        { name: "Dairy, Bread & Eggs", imgs: ["/products/milk.jpg", "/products/butter.jpg"] },
+        { name: "Bakery & Biscuits", imgs: ["/products/biscuits.jpg"] },
+        { name: "Dry Fruits & Cereals", emoji: "🥜🥣", imgs: [] },
+        { name: "Chicken, Meat & Fish", emoji: "🍗🐟", imgs: [] },
+        { name: "Kitchenware & Appliances", emoji: "🍳🥤", imgs: [] },
+      ],
+    },
+    {
+      title: "Snacks & Drinks",
+      items: [
+        { name: "Chips & Namkeen", imgs: ["/products/chips.jpg", "/products/bhujia.jpg"] },
+        { name: "Sweets & Chocolates", emoji: "🍫🍬", imgs: [] },
+        { name: "Drinks & Juices", emoji: "🧃🥤", imgs: [] },
+        { name: "Tea, Coffee & Milk Drinks", imgs: ["/products/tea.jpg", "/products/coffee.jpg"] },
+        { name: "Instant Food", imgs: ["/products/noodles.jpg"] },
+        { name: "Sauces & Spreads", emoji: "🍅🥫", imgs: [] },
+        { name: "Paan Corner", emoji: "🌿✨", imgs: [] },
+        { name: "Ice Creams & More", emoji: "🍨🍦", imgs: [] },
+      ],
+    },
+    {
+      title: "Beauty & Personal Care",
+      items: [
+        { name: "Bath & Body", imgs: ["/products/soap.jpg"] },
+        { name: "Hair", emoji: "🧴💆", imgs: [] },
+        { name: "Skin & Face", emoji: "✨🧴", imgs: [] },
+        { name: "Beauty & Cosmetics", emoji: "💄💅", imgs: [] },
+        { name: "Feminine Hygiene", emoji: "🌸🩹", imgs: [] },
+        { name: "Baby Care", emoji: "👶🍼", imgs: [] },
+        { name: "Health & Pharma", emoji: "💊🩺", imgs: [] },
+      ],
+    },
+    {
+      title: "Household Essentials",
+      items: [
+        { name: "Home & Lifestyle", emoji: "🪴🏠", imgs: [] },
+        { name: "Cleaners & Repellents", imgs: ["/products/dishwash.jpg", "/products/detergent.jpg"] },
+        { name: "Electronics", emoji: "🎧🔌", imgs: [] },
+        { name: "Stationery & Games", emoji: "📓🎲", imgs: [] },
+      ],
+    },
+    {
+      title: "Picks for your lifestyle",
+      items: [
+        { name: "Spiritual Needs", imgs: ["/products/agarbatti.jpg", "/products/kapoor.jpg"] },
+        { name: "Pet Store", emoji: "🐾🦴", imgs: [] },
+        { name: "Fashion Basics", emoji: "👕⌚", imgs: [] },
+        { name: "Toy Store", emoji: "🧸🎮", imgs: [] },
+        { name: "Book Store", emoji: "📚📖", imgs: [] },
+      ],
+    },
+  ];
+
+  function matchesBlinkitCategory(p, sel) {
+    if (sel === "सभी") return true;
+    if (p.category === sel) return true;
+    const n = (p.name || "").toLowerCase();
+    const c = (p.category || "").toLowerCase();
+    if (sel === "Atta, Rice & Dal") return c.includes("आटा") || c.includes("दाल") || c.includes("राशन");
+    if (sel === "Oil, Ghee & Masala") return c.includes("तेल") || c.includes("मसाले");
+    if (sel === "Dairy, Bread & Eggs") return c.includes("डेयरी");
+    if (sel === "Bakery & Biscuits") return n.includes("बिस्कुट") || n.includes("पार्ले") || n.includes("biscuit");
+    if (sel === "Chips & Namkeen") return n.includes("चिप्स") || n.includes("भुजिया") || n.includes("लेज़") || n.includes("chips");
+    if (sel === "Tea, Coffee & Milk Drinks") return n.includes("चाय") || n.includes("कॉफी") || n.includes("चीनी") || n.includes("tea") || n.includes("coffee") || n.includes("sugar");
+    if (sel === "Instant Food") return n.includes("मैगी") || n.includes("नूडल्स") || n.includes("maggi");
+    if (sel === "Bath & Body") return n.includes("साबुन") || n.includes("डिटॉल") || n.includes("soap");
+    if (sel === "Cleaners & Repellents") return n.includes("विम") || n.includes("सर्फ") || n.includes("बर्तन") || n.includes("detergent") || n.includes("dish");
+    if (sel === "Spiritual Needs") return c.includes("पूजा") || n.includes("अगरबत्ती") || n.includes("कपूर");
+    return false;
+  }
+
   const filteredProducts = products.filter((p) => {
     const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = selectedCategory === "सभी" || p.category === selectedCategory;
+    const matchesCategory = matchesBlinkitCategory(p, selectedCategory);
     return matchesSearch && matchesCategory;
   });
 
@@ -553,6 +633,56 @@ export default function ZavikGroceryStore() {
                 </div>
               </div>
             )}
+
+            
+            {showCategoriesPage && !search && !showCheckout ? (
+              <div className="px-3 md:px-4 pt-4 pb-6 space-y-6">
+                {BLINKIT_SECTIONS.map((sec) => (
+                  <section key={sec.title}>
+                    <h2 className="text-base md:text-lg font-extrabold text-gray-900 mb-3">
+                      {sec.title}
+                    </h2>
+                    <div className="grid grid-cols-4 gap-2.5">
+                      {sec.items.map((cat) => (
+                        <button
+                          key={cat.name}
+                          onClick={() => {
+                            setSelectedCategory(cat.name);
+                            setShowCategoriesPage(false);
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
+                          className="flex flex-col items-center text-center group"
+                        >
+                          <div className="w-full aspect-square rounded-2xl bg-sky-50 border border-sky-100 group-hover:border-teal-500 p-1.5 flex items-center justify-center gap-0.5 overflow-hidden shadow-2xs">
+                            {cat.imgs && cat.imgs.length > 0 ? (
+                              cat.imgs.map((src, i) => (
+                                <img
+                                  key={i}
+                                  src={src}
+                                  alt={cat.name}
+                                  className={cat.imgs.length > 1 ? "w-1/2 h-4/5 object-contain rounded-lg" : "w-4/5 h-4/5 object-contain rounded-lg"}
+                                />
+                              ))
+                            ) : (
+                              <span className="text-2xl">{cat.emoji}</span>
+                            )}
+                          </div>
+                          <span className="text-[11px] font-bold text-gray-800 leading-tight mt-1.5 line-clamp-2">
+                            {cat.name}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+                <div className="pt-4 pb-2 select-none">
+                  <p className="text-3xl font-black text-gray-300 leading-none">
+                    Alwar&apos;s last<br />minute app ❤️
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
 
             {/* Blinkit-Style Bestsellers 2x2 Collage Grid */}
             {selectedCategory === "सभी" && !search && bestsellerCategories.length > 0 && (
@@ -939,6 +1069,9 @@ export default function ZavikGroceryStore() {
         )}
       </main>
 
+                    </>
+            )}
+
       {/* Sticky Cart Bar */}
       {totalQty > 0 && !showCheckout && (
         <div className="fixed bottom-20 left-0 right-0 px-3 z-30">
@@ -970,11 +1103,12 @@ export default function ZavikGroceryStore() {
           <div className="max-w-sm mx-auto bg-white/95 backdrop-blur border border-gray-200 rounded-full shadow-xl px-4 py-2 flex justify-around items-center">
             <button
               onClick={() => {
+                setShowCategoriesPage(false);
                 setSelectedCategory("सभी");
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
               className={`flex flex-col items-center text-[10px] font-bold ${
-                selectedCategory === "सभी" ? "text-teal-800" : "text-gray-500"
+                !showCategoriesPage && selectedCategory === "सभी" ? "text-teal-800" : "text-gray-500"
               }`}
             >
               <Home className="w-5 h-5 mb-0.5" /> Home
