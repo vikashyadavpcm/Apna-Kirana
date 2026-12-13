@@ -45,6 +45,13 @@ export default function ProfileView({
   const [aboutSection, setAboutSection] = useState(null);
   const [theme, setTheme] = useState("light");
 
+  // Photo Cropper States
+  const [cropSrc, setCropSrc] = useState(null);
+  const [cropDims, setCropDims] = useState({ w: 1, h: 1 });
+  const [zoom, setZoom] = useState(1);
+  const [offsetX, setOffsetX] = useState(0);
+  const [offsetY, setOffsetY] = useState(0);
+
   useEffect(() => {
     const saved = localStorage.getItem("zavik_theme") || "light";
     setTheme(saved);
@@ -76,10 +83,50 @@ export default function ProfileView({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
-        onPhotoChange(reader.result);
+        const img = new window.Image();
+        img.onload = () => {
+          setCropDims({ w: img.naturalWidth, h: img.naturalHeight });
+          setCropSrc(reader.result);
+          setZoom(1);
+          setOffsetX(0);
+          setOffsetY(0);
+        };
+        img.src = reader.result;
       }
     };
     reader.readAsDataURL(file);
+    e.target.value = "";
+  }
+
+  function saveCroppedPhoto() {
+    if (!cropSrc) return;
+    const PREVIEW_SIZE = 220;
+    const EXPORT_SIZE = 300;
+    const img = new window.Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = EXPORT_SIZE;
+      canvas.height = EXPORT_SIZE;
+      const ctx = canvas.getContext("2d");
+
+      const baseScale = PREVIEW_SIZE / Math.min(img.naturalWidth, img.naturalHeight);
+      const dispW = img.naturalWidth * baseScale * zoom;
+      const dispH = img.naturalHeight * baseScale * zoom;
+      const ratio = EXPORT_SIZE / PREVIEW_SIZE;
+
+      const drawW = dispW * ratio;
+      const drawH = dispH * ratio;
+      const drawX = (EXPORT_SIZE - drawW) / 2 + offsetX * ratio;
+      const drawY = (EXPORT_SIZE - drawH) / 2 + offsetY * ratio;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, EXPORT_SIZE, EXPORT_SIZE);
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+      onPhotoChange(canvas.toDataURL("image/jpeg", 0.88));
+      setCropSrc(null);
+    };
+    img.src = cropSrc;
   }
 
   async function handleShareApp() {
@@ -199,6 +246,10 @@ export default function ProfileView({
       </div>
     );
   }
+
+  const previewBaseScale = 220 / Math.min(cropDims.w, cropDims.h);
+  const previewW = cropDims.w * previewBaseScale * zoom;
+  const previewH = cropDims.h * previewBaseScale * zoom;
 
   return (
     <div className="min-h-screen bg-slate-50 pb-12 font-sans">
@@ -501,6 +552,92 @@ export default function ProfileView({
           <p className="text-xs font-bold text-gray-400">v1.0.0</p>
         </div>
       </div>
+
+      {/* Profile Photo Cropper Modal */}
+      {cropSrc && (
+        <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div className="flex justify-between items-center">
+              <h2 className="font-extrabold text-sm text-gray-900">Crop Profile Photo</h2>
+              <button
+                onClick={() => setCropSrc(null)}
+                className="text-xs font-bold text-gray-500"
+              >
+                Cancel ✕
+              </button>
+            </div>
+
+            <div className="relative w-[220px] h-[220px] mx-auto bg-gray-900 rounded-2xl overflow-hidden flex items-center justify-center">
+              <img
+                src={cropSrc}
+                alt="Crop preview"
+                style={{
+                  width: `${previewW}px`,
+                  height: `${previewH}px`,
+                  maxWidth: "none",
+                  transform: `translate(${offsetX}px, ${offsetY}px)`,
+                }}
+              />
+              <div className="pointer-events-none absolute inset-0 rounded-full border-4 border-amber-400 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
+            </div>
+
+            <div className="space-y-2.5 text-xs font-bold text-gray-700">
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span>Zoom</span>
+                  <span>{zoom.toFixed(1)}x</span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="3"
+                  step="0.05"
+                  value={zoom}
+                  onChange={(e) => setZoom(Number(e.target.value))}
+                  className="w-full accent-teal-800"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span>Left / Right</span>
+                  <span>{offsetX}px</span>
+                </div>
+                <input
+                  type="range"
+                  min="-120"
+                  max="120"
+                  step="2"
+                  value={offsetX}
+                  onChange={(e) => setOffsetX(Number(e.target.value))}
+                  className="w-full accent-teal-800"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span>Up / Down</span>
+                  <span>{offsetY}px</span>
+                </div>
+                <input
+                  type="range"
+                  min="-120"
+                  max="120"
+                  step="2"
+                  value={offsetY}
+                  onChange={(e) => setOffsetY(Number(e.target.value))}
+                  className="w-full accent-teal-800"
+                />
+              </div>
+            </div>
+
+            <button
+              onClick={saveCroppedPhoto}
+              className="w-full bg-teal-800 hover:bg-teal-900 text-white py-3 rounded-xl font-extrabold text-sm shadow"
+            >
+              Save Photo ✅
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
