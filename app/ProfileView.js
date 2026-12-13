@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import {
   ArrowLeft,
   Camera,
+  Image as ImageIcon,
   Package,
   HelpCircle,
   MapPin,
@@ -50,6 +51,7 @@ export default function ProfileView({
   const [showOffers, setShowOffers] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [aboutTab, setAboutTab] = useState(null);
+  const [showPhotoPicker, setShowPhotoPicker] = useState(false);
 
   // Touch Cropper States
   const [cropSrc, setCropSrc] = useState(null);
@@ -66,7 +68,6 @@ export default function ProfileView({
     startZoom: 1,
   });
   const cropImgRef = useRef(null);
-  const fileInputRef = useRef(null);
 
   useEffect(() => {
     setTempName(userName || "");
@@ -102,54 +103,39 @@ export default function ProfileView({
     };
   }
 
-  async function handlePhotoUpload(e) {
-    const input = e.target;
-    const file = input.files?.[0];
+  function handlePhotoUpload(e) {
+    const file = e.target.files?.[0];
+    setShowPhotoPicker(false);
     if (!file) return;
 
-    const resizeAndOpen = (source, w, h, cleanup) => {
-      const maxDim = 900;
-      let targetW = w || 1;
-      let targetH = h || 1;
-      if (targetW > maxDim || targetH > maxDim) {
-        const scale = maxDim / Math.max(targetW, targetH);
-        targetW = Math.round(targetW * scale);
-        targetH = Math.round(targetH * scale);
-      }
-      const tempCanvas = document.createElement("canvas");
-      tempCanvas.width = targetW;
-      tempCanvas.height = targetH;
-      tempCanvas.getContext("2d").drawImage(source, 0, 0, targetW, targetH);
-      if (cleanup) cleanup();
-      setImgSize({ w: targetW, h: targetH });
-      setZoom(1);
-      setOffset({ x: 0, y: 0 });
-      setCropSrc(tempCanvas.toDataURL("image/jpeg", 0.85));
-      input.value = "";
-    };
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") return;
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 900;
+        let targetW = img.naturalWidth || 1;
+        let targetH = img.naturalHeight || 1;
+        if (targetW > maxDim || targetH > maxDim) {
+          const scale = maxDim / Math.max(targetW, targetH);
+          targetW = Math.round(targetW * scale);
+          targetH = Math.round(targetH * scale);
+        }
+        const tempCanvas = document.createElement("canvas");
+        tempCanvas.width = targetW;
+        tempCanvas.height = targetH;
+        tempCanvas.getContext("2d").drawImage(img, 0, 0, targetW, targetH);
 
-    try {
-      if (file.size > 4 * 1024 * 1024 && typeof createImageBitmap === "function") {
-        const bitmap = await createImageBitmap(file, { resizeWidth: 900 });
-        resizeAndOpen(bitmap, bitmap.width, bitmap.height, () => bitmap.close());
-      } else {
-        const objectUrl = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () =>
-          resizeAndOpen(img, img.naturalWidth, img.naturalHeight, () =>
-            URL.revokeObjectURL(objectUrl)
-          );
-        img.onerror = () => {
-          URL.revokeObjectURL(objectUrl);
-          input.value = "";
-        };
-        img.src = objectUrl;
-      }
-    } catch {
-      input.value = "";
-      alert("Photo load nahi ho payi, kripya koi aur photo try karein.");
-    }
+        setImgSize({ w: targetW, h: targetH });
+        setZoom(1);
+        setOffset({ x: 0, y: 0 });
+        setCropSrc(tempCanvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
   }
+
   function getTouchDist(t1, t2) {
     const dx = t1.clientX - t2.clientX;
     const dy = t1.clientY - t2.clientY;
@@ -438,11 +424,11 @@ export default function ProfileView({
           <ArrowLeft className="w-5 h-5" />
         </button>
 
-          <div className="relative w-24 h-24 mx-auto mt-2">
+        <div className="relative w-24 h-24 mx-auto mt-2">
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="w-24 h-24 rounded-full bg-white shadow-md overflow-hidden flex items-center justify-center border-2 border-amber-300 relative"
+            onClick={() => setShowPhotoPicker(true)}
+            className="w-24 h-24 rounded-full bg-white shadow-md overflow-hidden flex items-center justify-center border-2 border-amber-300"
           >
             {userPhoto ? (
               <img
@@ -456,18 +442,11 @@ export default function ProfileView({
           </button>
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => setShowPhotoPicker(true)}
             className="absolute bottom-0 right-0 bg-amber-400 text-teal-950 p-1.5 rounded-full shadow border border-white"
           >
             <Camera className="w-4 h-4" />
           </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handlePhotoUpload}
-            className="hidden"
-          />
         </div>
 
         <h1 className="text-xl font-black text-gray-900 mt-3">
@@ -785,6 +764,46 @@ export default function ProfileView({
           <p className="text-[11px] font-semibold text-gray-400">v1.0.0</p>
         </div>
       </div>
+
+      {/* Camera / Gallery Picker Sheet (Same reliable pattern as Parchi) */}
+      {showPhotoPicker && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-4">
+          <div className="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-gray-900">
+                Change Profile Photo
+              </h3>
+              <button
+                onClick={() => setShowPhotoPicker(false)}
+                className="text-gray-400 p-1"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="cursor-pointer flex items-center justify-center gap-2 p-3 rounded-xl border border-teal-700 bg-teal-50 text-teal-900 text-xs font-bold">
+                <Camera className="w-4 h-4" /> Camera
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handlePhotoUpload}
+                  className="hidden"
+                />
+              </label>
+              <label className="cursor-pointer flex items-center justify-center gap-2 p-3 rounded-xl border border-gray-300 bg-gray-50 text-gray-800 text-xs font-bold">
+                <ImageIcon className="w-4 h-4" /> Gallery
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Professional Touch-First Circular Photo Cropper Modal */}
       {cropSrc && (
