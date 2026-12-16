@@ -385,64 +385,64 @@ export default function ZavikGroceryStore() {
 
   
   const BLINKIT_SECTIONS = [
-    {
-      title: "Grocery & Kitchen",
-      items: [
-        { name: "Vegetables & Fruits", emoji: "🥦🍅", imgs: [] },
-        { name: "Atta, Rice & Dal", imgs: ["/products/atta.jpg", "/products/toor-dal.jpg"] },
-        { name: "Oil, Ghee & Masala", imgs: ["/products/mustard-oil.jpg", "/products/mirch.jpg"] },
-        { name: "Dairy, Bread & Eggs", imgs: ["/products/milk.jpg", "/products/butter.jpg"] },
-        { name: "Bakery & Biscuits", imgs: ["/products/biscuits.jpg"] },
-        { name: "Dry Fruits & Cereals", emoji: "🥜🥣", imgs: [] },
-        { name: "Chicken, Meat & Fish", emoji: "🍗🐟", imgs: [] },
-        { name: "Kitchenware & Appliances", emoji: "🍳🥤", imgs: [] },
-      ],
-    },
-    {
-      title: "Snacks & Drinks",
-      items: [
-        { name: "Chips & Namkeen", imgs: ["/products/chips.jpg", "/products/bhujia.jpg"] },
-        { name: "Sweets & Chocolates", emoji: "🍫🍬", imgs: [] },
-        { name: "Drinks & Juices", emoji: "🧃🥤", imgs: [] },
-        { name: "Tea, Coffee & Milk Drinks", imgs: ["/products/tea.jpg", "/products/coffee.jpg"] },
-        { name: "Instant Food", imgs: ["/products/noodles.jpg"] },
-        { name: "Sauces & Spreads", emoji: "🍅🥫", imgs: [] },
-        { name: "Paan Corner", emoji: "🌿✨", imgs: [] },
-        { name: "Ice Creams & More", emoji: "🍨🍦", imgs: [] },
-      ],
-    },
-    {
-      title: "Beauty & Personal Care",
-      items: [
-        { name: "Bath & Body", imgs: ["/products/soap.jpg"] },
-        { name: "Hair", emoji: "🧴💆", imgs: [] },
-        { name: "Skin & Face", emoji: "✨🧴", imgs: [] },
-        { name: "Beauty & Cosmetics", emoji: "💄💅", imgs: [] },
-        { name: "Feminine Hygiene", emoji: "🌸🩹", imgs: [] },
-        { name: "Baby Care", emoji: "👶🍼", imgs: [] },
-        { name: "Health & Pharma", emoji: "💊🩺", imgs: [] },
-      ],
-    },
-    {
-      title: "Household Essentials",
-      items: [
-        { name: "Home & Lifestyle", emoji: "🪴🏠", imgs: [] },
-        { name: "Cleaners & Repellents", imgs: ["/products/dishwash.jpg", "/products/detergent.jpg"] },
-        { name: "Electronics", emoji: "🎧🔌", imgs: [] },
-        { name: "Stationery & Games", emoji: "📓🎲", imgs: [] },
-      ],
-    },
-    {
-      title: "Picks for your lifestyle",
-      items: [
-        { name: "Spiritual Needs", imgs: ["/products/agarbatti.jpg", "/products/kapoor.jpg"] },
-        { name: "Pet Store", emoji: "🐾🦴", imgs: [] },
-        { name: "Fashion Basics", emoji: "👕⌚", imgs: [] },
-        { name: "Toy Store", emoji: "🧸🎮", imgs: [] },
-        { name: "Book Store", emoji: "📚📖", imgs: [] },
-      ],
-    },
-  ];
+  {
+    title: "Grocery & Kitchen",
+    items: [
+      { name: "Vegetables & Fruits", imgs: ["/categories/veg-fruits.jpg"], cats: ["सब्जी और फल", "ताज़ा फल"] },
+      { name: "Atta, Rice & Dal", imgs: ["/products/atta.jpg", "/products/toor-dal.jpg"], cats: ["आटा और चावल", "दालें", "राशन"] },
+      { name: "Oil, Ghee & Masala", imgs: ["/products/mustard-oil.jpg", "/products/mirch.jpg"], cats: ["तेल और घी", "मसाले"] },
+      { name: "Dairy, Bread & Eggs", imgs: ["/products/milk.jpg", "/products/butter.jpg"], cats: ["डेयरी"] },
+      { name: "Bakery & Biscuits", imgs: ["/products/biscuits.jpg"], cats: ["बिस्कुट और स्नैक्स", "बेकरी"] },
+      { name: "Dry Fruits & Cereals", imgs: ["/categories/dry-fruits.jpg"], cats: ["ड्राई फ्रूट्स"] },
+      { name: "Chicken, Meat & Fish", imgs: ["/categories/meat-fish.jpg"], cats: ["मीट और मछली"] },
+      { name: "Kitchenware & Appliances", imgs: ["/categories/kitchenware.jpg"], cats: ["किचन और बर्तन"] },
+    ],
+  },
+  {
+    title: "Snacks & Drinks",
+    items: [
+      { name: "Chips & Namkeen", imgs: ["/products/chips.jpg", "/products/bhujia.jpg"], cats: ["बिस्कुट और स्नैक्स"] },
+      { name: "Sweets & Chocolates", imgs: ["/categories/sweets-chocolates.jpg"], cats: ["मिठाई और चॉकलेट"] },
+      { name: "Drinks & Juices", imgs: ["/categories/drinks-juices.jpg"], cats: ["कोल्ड ड्रिंक्स और जूस"] },
+      { name: "Tea, Coffee & Milk Drinks", imgs: ["/products/tea.jpg", "/products/coffee.jpg"], cats: ["चाय और नाश्ता"] },
+      { name: "Instant Food", imgs: ["/products/noodles.jpg"], cats: ["चाय और नाश्ता", "इंस्टेंट फूड"] },
+      { name: "Sauces & Spreads", imgs: ["/categories/sauces-spreads.jpg"], cats: ["सॉस और जैम"] },
+      { name: "Paan Corner", imgs: ["/categories/paan-corner.jpg"], cats: ["पान कॉर्नर"] },
+      { name: "Ice Creams & More", imgs: ["/categories/ice-creams.jpg"], cats: ["आइसक्रीम"] },
+    ],
+  },
+  {
+    title: "Beauty & Personal Care",
+    items: [
+      { name: "Bath & Body", imgs: ["/products/soap.jpg"], cats: ["सफाई और साबुन", "पर्सनल केयर"] },
+      { name: "Hair", imgs: ["/categories/hair-care.jpg"], cats: ["हेयर केयर"] },
+      { name: "Skin & Face", imgs: ["/categories/skin-face.jpg"], cats: ["स्किन केयर"] },
+      { name: "Beauty & Cosmetics", imgs: ["/categories/beauty-cosmetics.jpg"], cats: ["ब्यूटी"] },
+      { name: "Feminine Hygiene", imgs: ["/categories/feminine-hygiene.jpg"], cats: ["हाइजीन"] },
+      { name: "Baby Care", imgs: ["/categories/baby-care.jpg"], cats: ["बेबी केयर"] },
+      { name: "Health & Pharma", imgs: ["/categories/health-pharma.jpg"], cats: ["हेल्थ और फार्मा"] },
+    ],
+  },
+  {
+    title: "Household Essentials",
+    items: [
+      { name: "Home & Lifestyle", imgs: ["/categories/home-lifestyle.jpg"], cats: ["होम और लाइफस्टाइल"] },
+      { name: "Cleaners & Repellents", imgs: ["/products/detergent.jpg", "/products/dishwash.jpg"], cats: ["सफाई और साबुन"] },
+      { name: "Electronics", imgs: ["/categories/electronics.jpg"], cats: ["इलेक्ट्रॉनिक्स"] },
+      { name: "Stationery & Games", imgs: ["/categories/stationery-games.jpg"], cats: ["स्टेशनरी और गेम्स"] },
+    ],
+  },
+  {
+    title: "Picks for your lifestyle",
+    items: [
+      { name: "Spiritual Needs", imgs: ["/products/agarbatti.jpg", "/products/kapoor.jpg"], cats: ["पूजा सामग्री"] },
+      { name: "Pet Store", imgs: ["/categories/pet-store.jpg"], cats: ["पेट केयर"] },
+      { name: "Fashion Basics", imgs: ["/categories/fashion-basics.jpg"], cats: ["फैशन"] },
+      { name: "Toy Store", imgs: ["/categories/toy-store.jpg"], cats: ["खिलौने"] },
+      { name: "Book Store", imgs: ["/categories/book-store.jpg"], cats: ["किताबें"] },
+    ],
+  },
+];
 
   function matchesBlinkitCategory(p, sel) {
     if (sel === "सभी") return true;
@@ -750,14 +750,14 @@ export default function ZavikGroceryStore() {
                           }}
                           className="flex flex-col items-center text-center group"
                         >
-                          <div className="w-full aspect-square rounded-2xl bg-sky-50 border border-sky-100 group-hover:border-teal-500 p-1.5 flex items-center justify-center gap-0.5 overflow-hidden shadow-2xs">
+                          <div className="w-full aspect-square rounded-2xl bg-[#EDF5FA] border border-[#dcecf5] group-hover:border-teal-500 p-1.5 flex items-center justify-center gap-0.5 overflow-hidden shadow-2xs">
                             {cat.imgs && cat.imgs.length > 0 ? (
                               cat.imgs.map((src, i) => (
                                 <img
                                   key={i}
                                   src={src}
                                   alt={cat.name}
-                                  className={cat.imgs.length > 1 ? "w-1/2 h-4/5 object-contain rounded-lg" : "w-4/5 h-4/5 object-contain rounded-lg"}
+                                  className={cat.imgs.length > 1 ? "w-1/2 h-4/5 object-contain mix-blend-multiply rounded-lg" : "w-4/5 h-4/5 object-contain mix-blend-multiply rounded-lg"}
                                 />
                               ))
                             ) : (
