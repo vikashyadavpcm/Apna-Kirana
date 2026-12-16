@@ -32,6 +32,11 @@ export default function AdminPage() {
 
   // Add Product States
   const [newName, setNewName] = useState("");
+  const [newImageFile, setNewImageFile] = useState(null);
+  const [newImagePreview, setNewImagePreview] = useState("");
+  const [uploadingId, setUploadingId] = useState(null);
+  const [productSearch, setProductSearch] = useState("");
+  const [editItem, setEditItem] = useState(null);
   const [newCategory, setNewCategory] = useState("आटा और चावल");
   const [newUnit, setNewUnit] = useState("1 kg");
   const [newMrp, setNewMrp] = useState("");
@@ -132,31 +137,110 @@ export default function AdminPage() {
     setUploadingImg(false);
   }
 
-  async function addProduct(e) {
-    e.preventDefault();
-    const { error } = await supabase.from("products").insert([
-      {
-        name: newName.trim(),
-        category: newCategory.trim(),
-        unit: newUnit.trim(),
-        mrp: Number(newMrp),
-        selling_price: Number(newPrice),
-        image_url: newImageUrl.trim() || null,
-        in_stock: true,
-      },
-    ]);
+  async function compressAndUploadImage(file) {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = URL.createObjectURL(file);
+    });
+    const maxDim = 600;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const w = Math.round(img.width * scale);
+    const h = Math.round(img.height * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.85));
+    const fileName = `prod_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
+    const { error: upErr } = await supabase.storage
+      .from("product-images")
+      .upload(fileName, blob, { contentType: "image/jpeg", upsert: true });
+    if (upErr) throw upErr;
+    const { data } = supabase.storage.from("product-images").getPublicUrl(fileName);
+    return data.publicUrl;
+  }
 
+  async function handleItemPhotoChange(itemId, file) {
+    if (!file) return;
+    setUploadingId(itemId);
+    try {
+      const publicUrl = await compressAndUploadImage(file);
+      const { error } = await supabase
+        .from("products")
+        .update({ image_url: publicUrl })
+        .eq("id", itemId);
+      if (error) throw error;
+      loadData();
+    } catch (err) {
+      alert("फोटो अपलोड में समस्या आई: " + (err.message || err));
+    } finally {
+      setUploadingId(null);
+    }
+  }
+
+  async function saveEditItem(e) {
+    e.preventDefault();
+    if (!editItem) return;
+    const { error } = await supabase
+      .from("products")
+      .update({
+        name: editItem.name.trim(),
+        category: editItem.category.trim(),
+        unit: editItem.unit.trim(),
+        mrp: Number(editItem.mrp),
+        selling_price: Number(editItem.selling_price),
+        image_url: editItem.image_url?.trim() || null,
+      })
+      .eq("id", editItem.id);
     if (error) {
-      alert("सामान जोड़ने में समस्या आई: " + error.message);
+      alert("अपडेट में समस्या आई: " + error.message);
       return;
     }
-
-    setNewName("");
-    setNewMrp("");
-    setNewPrice("");
-    setNewImageUrl("");
+    setEditItem(null);
     loadData();
-    alert("नया सामान जुड़ गया!");
+  }
+
+  async function addProduct(e) {
+    e.preventDefault();
+    setUploadingId("new");
+    try {
+      let finalImageUrl = newImageUrl.trim() || null;
+      if (newImageFile) {
+        finalImageUrl = await compressAndUploadImage(newImageFile);
+      }
+      const { error } = await supabase.from("products").insert([
+        {
+          name: newName.trim(),
+          category: newCategory.trim(),
+          unit: newUnit.trim(),
+          mrp: Number(newMrp),
+          selling_price: Number(newPrice),
+          image_url: finalImageUrl,
+          in_stock: true,
+        },
+      ]);
+      if (error) {
+        alert("सामान जोड़ने में समस्या आई: " + error.message);
+        return;
+      }
+      setNewName("");
+      setNewMrp("");
+      setNewPrice("");
+      setNewImageUrl("");
+      setNewImageFile(null);
+      setNewImagePreview("");
+      loadData();
+      alert("नया सामान फोटो के साथ जुड़ गया!");
+    } catch (err) {
+      alert("फोटो अपलोड में समस्या आई: " + (err.message || err));
+    } finally {
+      setUploadingId(null);
+    }
   }
 
   async function toggleStock(id, currentStatus) {
@@ -232,7 +316,9 @@ export default function AdminPage() {
           <h1 className="font-bold text-lg leading-tight">Zavik Partner</h1>
           <p className="text-[11px] text-amber-300">Live Orders &amp; Store Control</p>
         </div>
-        <div className="flex items-center gap-2">
+        </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
           <button
             onClick={loadData}
             className="text-xs bg-teal-800 hover:bg-teal-700 px-3 py-1.5 rounded-lg flex items-center gap-1 font-semibold"
@@ -534,7 +620,38 @@ export default function AdminPage() {
               {newImageUrl && <span className="text-[11px] text-emerald-700 font-bold">✅ फोटो तैयार</span>}
             </div>
 
-            <button
+            <div className="sm:col-span-2 flex flex-wrap items-center gap-3 p-3 rounded-xl border border-dashed border-teal-300 bg-teal-50/40">
+                <label className="cursor-pointer bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-3.5 py-2 rounded-lg">
+                  📷 फोटो चुनें (Gallery / Camera)
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        setNewImageFile(f);
+                        setNewImagePreview(URL.createObjectURL(f));
+                      }
+                    }}
+                  />
+                </label>
+                {newImagePreview ? (
+                  <div className="flex items-center gap-2">
+                    <img src={newImagePreview} alt="Preview" className="w-12 h-12 rounded-lg object-contain bg-white border" />
+                    <button
+                      type="button"
+                      onClick={() => { setNewImageFile(null); setNewImagePreview(""); }}
+                      className="text-xs text-red-600 font-bold"
+                    >
+                      हटाएं
+                    </button>
+                  </div>
+                ) : (
+                  <span className="text-xs text-gray-500">या ऊपर Image URL भी डाल सकते हैं</span>
+                )}
+              </div>
+              <button
               type="submit"
               className="w-full bg-teal-900 text-white py-2.5 rounded-xl text-xs font-bold"
             >
@@ -561,13 +678,31 @@ export default function AdminPage() {
                 key={p.id}
                 className="bg-white p-3 rounded-xl border flex justify-between items-center gap-2"
               >
-                <div>
-                  <p className="text-xs font-bold text-gray-900">{p.name}</p>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {p.image_url ? <img src={p.image_url} alt={p.name} className="w-10 h-10 rounded-lg object-contain bg-slate-50 border shrink-0" /> : <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-xs text-gray-400 shrink-0">📦</div>}
+                  <div className="min-w-0">
+                  <p className="text-xs font-bold text-gray-900 truncate">{p.name}</p>
                   <p className="text-[11px] text-gray-500">
                     {p.category} • {p.unit} • ₹{p.selling_price}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
+                  <label className="cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-100 text-sky-800 hover:bg-sky-200">
+                    {uploadingId === p.id ? "अपलोड..." : "📷 फोटो"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleItemPhotoChange(p.id, e.target.files?.[0])}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setEditItem({ ...p })}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 hover:bg-amber-200"
+                  >
+                    ✏️ Edit
+                  </button>
                   <button
                     onClick={() => toggleStock(p.id, p.in_stock)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${
@@ -588,6 +723,74 @@ export default function AdminPage() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+    
+      {editItem && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <form onSubmit={saveEditItem} className="bg-white rounded-2xl p-5 w-full max-w-md space-y-3 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-gray-900">सामान एडिट करें</h3>
+              <button type="button" onClick={() => setEditItem(null)} className="text-gray-500 font-bold">✕</button>
+            </div>
+            <input
+              type="text"
+              value={editItem.name}
+              onChange={(e) => setEditItem({ ...editItem, name: e.target.value })}
+              placeholder="सामान का नाम"
+              className="w-full border rounded-xl px-3 py-2 text-sm text-gray-900"
+              required
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={editItem.category || ""}
+                onChange={(e) => setEditItem({ ...editItem, category: e.target.value })}
+                placeholder="कैटेगरी"
+                className="w-full border rounded-xl px-3 py-2 text-sm text-gray-900"
+              />
+              <input
+                type="text"
+                value={editItem.unit || ""}
+                onChange={(e) => setEditItem({ ...editItem, unit: e.target.value })}
+                placeholder="यूनिट (जैसे 1 kg)"
+                className="w-full border rounded-xl px-3 py-2 text-sm text-gray-900"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="number"
+                value={editItem.mrp}
+                onChange={(e) => setEditItem({ ...editItem, mrp: e.target.value })}
+                placeholder="MRP"
+                className="w-full border rounded-xl px-3 py-2 text-sm text-gray-900"
+                required
+              />
+              <input
+                type="number"
+                value={editItem.selling_price}
+                onChange={(e) => setEditItem({ ...editItem, selling_price: e.target.value })}
+                placeholder="Selling Price"
+                className="w-full border rounded-xl px-3 py-2 text-sm text-gray-900"
+                required
+              />
+            </div>
+            <input
+              type="text"
+              value={editItem.image_url || ""}
+              onChange={(e) => setEditItem({ ...editItem, image_url: e.target.value })}
+              placeholder="Image URL (या 📷 फोटो बटन से अपलोड करें)"
+              className="w-full border rounded-xl px-3 py-2 text-sm text-gray-900"
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setEditItem(null)} className="px-4 py-2 rounded-xl text-sm font-bold bg-gray-100 text-gray-700">
+                रद्द करें
+              </button>
+              <button type="submit" className="px-4 py-2 rounded-xl text-sm font-bold bg-teal-700 text-white">
+                सेव करें
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
