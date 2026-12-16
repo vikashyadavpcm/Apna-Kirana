@@ -316,9 +316,7 @@ export default function AdminPage() {
           <h1 className="font-bold text-lg leading-tight">Zavik Partner</h1>
           <p className="text-[11px] text-amber-300">Live Orders &amp; Store Control</p>
         </div>
-        </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             onClick={loadData}
             className="text-xs bg-teal-800 hover:bg-teal-700 px-3 py-1.5 rounded-lg flex items-center gap-1 font-semibold"
@@ -686,7 +684,8 @@ export default function AdminPage() {
                     {p.category} • {p.unit} • ₹{p.selling_price}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
                   <label className="cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-100 text-sky-800 hover:bg-sky-200">
                     {uploadingId === p.id ? "अपलोड..." : "📷 फोटो"}
                     <input
