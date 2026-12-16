@@ -853,8 +853,7 @@ export default function ZavikGroceryStore() {
                 )}
               </div>
 
-              {fetching ? (
-                <div className={SUBCATEGORY_CONFIG[selectedCategory] && !search ? "flex gap-2 items-start" : ""}>
+              <div className={SUBCATEGORY_CONFIG[selectedCategory] && !search ? "flex gap-2 items-start" : ""}>
                 {SUBCATEGORY_CONFIG[selectedCategory] && !search && (
                   <aside className="w-[74px] shrink-0 bg-white rounded-2xl border border-gray-100 py-2 flex flex-col gap-2 sticky top-24 shadow-2xs">
                     {SUBCATEGORY_CONFIG[selectedCategory].map((sub) => {
@@ -885,6 +884,8 @@ export default function ZavikGroceryStore() {
                     })}
                   </aside>
                 )}
+                <div className="flex-1 min-w-0">
+              {fetching ? (
                 <div className={SUBCATEGORY_CONFIG[selectedCategory] && !search ? "flex-1 min-w-0 grid grid-cols-2 gap-2.5" : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"}>
                   {[...Array(6)].map((_, i) => (
                     <div
@@ -980,9 +981,12 @@ export default function ZavikGroceryStore() {
                     );
                   })}
                 </div>
-                </div>
               )}
+                </div>
+              </div>
             </section>
+              </>
+            )}
           </>
         ) : (
           /* Checkout Form */
@@ -1193,10 +1197,9 @@ export default function ZavikGroceryStore() {
         )}
       </main>
 
-                    </>
-            )}
+                    
 
-      {/* Sticky Cart Bar */}
+{/* Sticky Cart Bar */}
       {totalQty > 0 && !showCheckout && (
         <div className="fixed bottom-20 left-0 right-0 px-3 z-30">
           <button
