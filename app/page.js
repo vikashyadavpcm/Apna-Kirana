@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import ProfileView from "./ProfileView";
+import HomeBestsellers from "./HomeBestsellers";
 import CheckoutView from "./CheckoutView";
 import ProductGalleryModal from "./ProductGalleryModal";
 import {
@@ -617,7 +618,7 @@ export default function ZavikGroceryStore() {
   return (
     <div className="min-h-screen bg-slate-50 pb-36 font-sans">
       {/* Blinkit-Style Hero Header in Zavik Teal & Mint Theme */}
-      <header className="bg-gradient-to-b from-teal-900 via-teal-800 to-emerald-700 text-white rounded-b-3xl shadow-md">
+      <header className="sticky top-0 z-30 bg-gradient-to-b from-[#FFF4C8] via-[#FCEFB4] to-[#F7E082] shadow-xs">
         <div className="max-w-6xl mx-auto px-4 pt-4 pb-3">
           <div className="flex justify-between items-start gap-2">
             <div className="flex items-start gap-2.5">
@@ -787,48 +788,13 @@ export default function ZavikGroceryStore() {
               <>
 
             {/* Blinkit-Style Bestsellers 2x2 Collage Grid */}
-            {selectedCategory === "सभी" && !search && bestsellerCategories.length > 0 && (
-              <section className="px-3 md:px-4 mt-4">
-                <h2 className="text-base md:text-lg font-extrabold text-gray-900 mb-3">
-                  Bestsellers
-                </h2>
-                <div className="grid grid-cols-3 md:grid-cols-6 gap-2.5">
-                  {bestsellerCategories.map((cat) => (
-                    <button
-                      key={cat.name}
-                      onClick={() => setSelectedCategory(cat.name)}
-                      className="bg-white rounded-2xl p-2 shadow-sm border border-gray-100 flex flex-col items-center hover:border-teal-400 transition"
-                    >
-                      <div className="grid grid-cols-2 gap-1 w-full bg-slate-50 p-1.5 rounded-xl">
-                        {cat.items.map((prod) => (
-                          <div
-                            key={prod.id}
-                            className="aspect-square bg-white rounded-lg flex items-center justify-center overflow-hidden shadow-2xs"
-                          >
-                            {getProductImage(prod) ? (
-                              <img
-                                src={getProductImage(prod)}
-                                alt={prod.name}
-                                className="w-full h-full object-contain p-0.5"
-                              />
-                            ) : (
-                              <span className="text-lg">
-                                {getProductIcon(prod.name, prod.category)}
-                              </span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                      <span className="-mt-2.5 bg-white border border-gray-200 text-gray-700 text-[9px] font-bold px-2 py-0.5 rounded-full shadow-2xs">
-                        {cat.totalCount} items
-                      </span>
-                      <p className="text-[11px] font-extrabold text-gray-800 text-center mt-1.5 line-clamp-2 leading-tight">
-                        {cat.name}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-              </section>
+            {selectedCategory === "सभी" && !search && (
+              <HomeBestsellers
+                onSelectCategory={(cat) => {
+                  setSelectedCategory(cat);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              />
             )}
 
             {/* Parchi Slip Banner */}
