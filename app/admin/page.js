@@ -37,7 +37,7 @@ export default function AdminPage() {
   const [uploadingId, setUploadingId] = useState(null);
   const [productSearch, setProductSearch] = useState("");
   const [editItem, setEditItem] = useState(null);
-  const [newCategory, setNewCategory] = useState("आटा और चावल");
+  const [newCategory, setNewCategory] = useState("Atta & Rice");
   const [newUnit, setNewUnit] = useState("1 kg");
   const [newMrp, setNewMrp] = useState("");
   const [newPrice, setNewPrice] = useState("");
@@ -165,17 +165,51 @@ export default function AdminPage() {
     return data.publicUrl;
   }
 
-  async function handleItemPhotoChange(itemId, file) {
-    if (!file) return;
+  async function handleItemPhotoChange(itemId, fileList) {
+    const files = Array.from(fileList || []).filter(Boolean);
+    if (files.length === 0) return;
     setUploadingId(itemId);
     try {
-      const publicUrl = await compressAndUploadImage(file);
+      const existingItem = products.find((x) => x.id === itemId);
+      const prevImages = Array.isArray(existingItem?.images) && existingItem.images.length > 0
+        ? existingItem.images.filter(Boolean)
+        : existingItem?.image_url
+          ? [existingItem.image_url]
+          : [];
+      const uploaded = [];
+      for (const f of files) {
+        uploaded.push(await compressAndUploadImage(f));
+      }
+      const nextImages = [...prevImages, ...uploaded];
       const { error } = await supabase
         .from("products")
-        .update({ image_url: publicUrl })
+        .update({ image_url: nextImages[0] || null, images: nextImages })
         .eq("id", itemId);
       if (error) throw error;
       loadData();
+    } catch (err) {
+      alert("फोटो अपलोड में समस्या आई: " + (err.message || err));
+    } finally {
+      setUploadingId(null);
+    }
+  }
+
+  async function handleEditAddPhotos(fileList) {
+    const files = Array.from(fileList || []).filter(Boolean);
+    if (files.length === 0 || !editItem) return;
+    setUploadingId("edit");
+    try {
+      const prevImages = Array.isArray(editItem.images) && editItem.images.length > 0
+        ? editItem.images.filter(Boolean)
+        : editItem.image_url
+          ? [editItem.image_url]
+          : [];
+      const uploaded = [];
+      for (const f of files) {
+        uploaded.push(await compressAndUploadImage(f));
+      }
+      const nextImages = [...prevImages, ...uploaded];
+      setEditItem({ ...editItem, image_url: nextImages[0] || null, images: nextImages });
     } catch (err) {
       alert("फोटो अपलोड में समस्या आई: " + (err.message || err));
     } finally {
@@ -194,7 +228,8 @@ export default function AdminPage() {
         unit: editItem.unit.trim(),
         mrp: Number(editItem.mrp),
         selling_price: Number(editItem.selling_price),
-        image_url: editItem.image_url?.trim() || null,
+        image_url: (Array.isArray(editItem.images) && editItem.images.length > 0 ? editItem.images[0] : editItem.image_url?.trim()) || null,
+        images: Array.isArray(editItem.images) ? editItem.images.filter(Boolean) : (editItem.image_url?.trim() ? [editItem.image_url.trim()] : []),
       })
       .eq("id", editItem.id);
     if (error) {
@@ -687,12 +722,13 @@ export default function AdminPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <label className="cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-100 text-sky-800 hover:bg-sky-200">
-                    {uploadingId === p.id ? "अपलोड..." : "📷 फोटो"}
+                    {uploadingId === p.id ? "अपलोड..." : `📷 फोटो${Array.isArray(p.images) && p.images.length > 0 ? ` (${p.images.length})` : ""}`}
                     <input
                       type="file"
                       accept="image/*"
                       className="hidden"
-                      onChange={(e) => handleItemPhotoChange(p.id, e.target.files?.[0])}
+                      multiple
+                      onChange={(e) => handleItemPhotoChange(p.id, e.target.files)}
                     />
                   </label>
                   <button
@@ -778,9 +814,51 @@ export default function AdminPage() {
               type="text"
               value={editItem.image_url || ""}
               onChange={(e) => setEditItem({ ...editItem, image_url: e.target.value })}
-              placeholder="Image URL (या 📷 फोटो बटन से अपलोड करें)"
+              placeholder="Image URL (या नीचे से कई फोटो जोड़ें)"
               className="w-full border rounded-xl px-3 py-2 text-sm text-gray-900"
             />
+            <div className="space-y-2 border border-dashed border-teal-300 rounded-xl p-2.5 bg-teal-50/40">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-gray-700">
+                  प्रोडक्ट फोटो ({Array.isArray(editItem.images) ? editItem.images.length : (editItem.image_url ? 1 : 0)})
+                </span>
+                <label className="cursor-pointer bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                  {uploadingId === "edit" ? "अपलोड..." : "+ फोटो जोड़ें"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => handleEditAddPhotos(e.target.files)}
+                  />
+                </label>
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {(Array.isArray(editItem.images) && editItem.images.length > 0
+                  ? editItem.images
+                  : editItem.image_url
+                    ? [editItem.image_url]
+                    : []
+                ).map((url, idx) => (
+                  <div key={idx} className="relative w-14 h-14 shrink-0 rounded-lg border bg-white p-0.5">
+                    <img src={url} alt="" className="w-full h-full object-contain rounded" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const base = Array.isArray(editItem.images) && editItem.images.length > 0
+                          ? editItem.images
+                          : editItem.image_url ? [editItem.image_url] : [];
+                        const next = base.filter((_, i) => i !== idx);
+                        setEditItem({ ...editItem, images: next, image_url: next[0] || "" });
+                      }}
+                      className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditItem(null)} className="px-4 py-2 rounded-xl text-sm font-bold bg-gray-100 text-gray-700">
                 रद्द करें

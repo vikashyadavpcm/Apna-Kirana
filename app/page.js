@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import ProfileView from "./ProfileView";
+import ProductGalleryModal from "./ProductGalleryModal";
 import {
   Search,
   Plus,
@@ -34,6 +35,13 @@ const CATEGORY_ICONS = {
   "बिस्कुट और स्नैक्स": "🍪",
   "पूजा सामग्री": "🪔",
 };
+
+function getProductImages(item) {
+  const arr = Array.isArray(item?.images) ? item.images.filter(Boolean) : [];
+  if (arr.length > 0) return arr;
+  const single = getProductImage(item);
+  return single ? [single] : [];
+}
 
 function getProductImage(item) {
   if (item?.image_url) return item.image_url;
@@ -106,6 +114,7 @@ export default function ZavikGroceryStore() {
   const [products, setProducts] = useState([]);
   const [fetching, setFetching] = useState(true);
   const [cart, setCart] = useState({});
+  const [activeProduct, setActiveProduct] = useState(null);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("सभी");
   const [showCategoriesPage, setShowCategoriesPage] = useState(false);
@@ -927,7 +936,7 @@ export default function ZavikGroceryStore() {
                           </span>
                         )}
 
-                        <div className="h-28 w-full bg-white rounded-xl flex items-center justify-center overflow-hidden mb-2">
+                        <div onClick={() => setActiveProduct(item)} className="h-28 w-full bg-white rounded-xl flex items-center justify-center overflow-hidden mb-2 cursor-pointer active:scale-95 transition">
                           {getProductImage(item) ? (
                             <img
                               src={getProductImage(item)}
@@ -1348,6 +1357,15 @@ export default function ZavikGroceryStore() {
           </div>
         </div>
       )}
+    
+      <ProductGalleryModal
+        item={activeProduct}
+        images={activeProduct ? getProductImages(activeProduct) : []}
+        qty={activeProduct ? cart[activeProduct.id]?.qty || 0 : 0}
+        onClose={() => setActiveProduct(null)}
+        onAdd={(it) => addToCart(it)}
+        onRemove={(id) => removeFromCart(id)}
+      />
     </div>
   );
 }
