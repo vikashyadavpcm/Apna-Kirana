@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import ProfileView from "./ProfileView";
+import CheckoutView from "./CheckoutView";
 import ProductGalleryModal from "./ProductGalleryModal";
 import {
   Search,
@@ -999,210 +1000,24 @@ export default function ZavikGroceryStore() {
           </>
         ) : (
           /* Checkout Form */
-          <form
-            onSubmit={handleOrder}
-            className="max-w-lg mx-auto p-5 bg-white m-4 rounded-3xl shadow-sm border border-gray-100 space-y-4"
-          >
-            <div className="flex items-center gap-2 border-b pb-3">
-              <button
-                type="button"
-                onClick={() => setShowCheckout(false)}
-                className="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200"
-              >
-                <ArrowLeft className="w-4 h-4 text-gray-700" />
-              </button>
-              <h2 className="font-extrabold text-gray-900">Zavik ऑर्डर पूरा करें</h2>
-            </div>
-
-            {cartItems.length > 0 && (
-              <div className="bg-slate-50 p-3.5 rounded-2xl space-y-2">
-                <p className="text-xs font-bold text-gray-700">आपका कार्ट ({totalQty} सामान)</p>
-                {cartItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex justify-between items-center text-xs text-gray-700"
-                  >
-                    <span>
-                      {item.name} × {item.qty}
-                    </span>
-                    <span className="font-bold">₹{item.selling_price * item.qty}</span>
-                  </div>
-                ))}
-                <div className="border-t pt-2 space-y-1 text-xs text-gray-600">
-                  <div className="flex justify-between">
-                    <span>सामान का कुल</span>
-                    <span>₹{totalAmount}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>डिलीवरी चार्ज</span>
-                    <span className={deliveryFee === 0 ? "text-teal-700 font-bold" : ""}>
-                      {deliveryFee === 0 ? "FREE" : `₹${deliveryFee}`}
-                    </span>
-                  </div>
-                </div>
-                <div className="border-t pt-2 flex justify-between font-extrabold text-sm text-gray-900">
-                  <span>कुल देय राशि</span>
-                  <span>₹{grandTotal}</span>
-                </div>
-                {totalSavings > 0 && (
-                  <p className="text-[11px] font-bold text-teal-700">
-                    🎉 इस ऑर्डर पर आपकी ₹{totalSavings} की बचत हो रही है!
-                  </p>
-                )}
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-gray-700">
-                राशन की पर्ची (Slip) अपलोड करें (वैकल्पिक)
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <label className="cursor-pointer flex items-center justify-center gap-1.5 p-2.5 rounded-xl border border-teal-700 bg-teal-50 text-teal-800 text-xs font-bold">
-                  <Camera className="w-4 h-4" /> कैमरा से लें
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={(e) => handleParchiSelect(e.target.files?.[0])}
-                    className="hidden"
-                  />
-                </label>
-                <label className="cursor-pointer flex items-center justify-center gap-1.5 p-2.5 rounded-xl border border-gray-300 bg-gray-50 text-gray-700 text-xs font-bold">
-                  <ImageIcon className="w-4 h-4" /> गैलरी से चुनें
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleParchiSelect(e.target.files?.[0])}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-              {parchiPreview && (
-                <div className="mt-2 flex items-center gap-3 bg-teal-50 p-2 rounded-xl border border-teal-200">
-                  <img
-                    src={parchiPreview}
-                    alt="Parchi"
-                    className="w-12 h-12 rounded-lg object-cover"
-                  />
-                  <p className="text-[11px] text-teal-800 font-semibold truncate">
-                    ✅ पर्ची चुनी गई: {parchiFile?.name}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-xs font-bold text-gray-700">ग्राहक की जानकारी</span>
-                <button
-                  type="button"
-                  onClick={handlePickContact}
-                  className="text-xs font-bold text-teal-800 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200 flex items-center gap-1"
-                >
-                  <Contact className="w-3.5 h-3.5" /> कॉन्टैक्ट से चुनें
-                </button>
-              </div>
-              <input
-                type="text"
-                required
-                placeholder="आपका पूरा नाम"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full p-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-teal-700"
-              />
-              <input
-                type="tel"
-                required
-                placeholder="10 अंकों का मोबाइल नंबर"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full p-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-teal-700"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-xs font-bold text-gray-700">डिलीवरी पता</span>
-                <button
-                  type="button"
-                  onClick={() => setShowLocationModal(true)}
-                  className="text-xs font-bold text-teal-800 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200 flex items-center gap-1"
-                >
-                  <MapPin className="w-3.5 h-3.5" /> मैप से बदलें
-                </button>
-              </div>
-              {locationLink && (
-                <p className="text-[11px] font-bold text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg">
-                  ✅ आपकी GPS लोकेशन ऑर्डर के साथ जुड़ गई है!
-                </p>
-              )}
-              <textarea
-                required
-                rows={3}
-                placeholder="पूरा पता (मकान नंबर, मोहल्ला / कॉलोनी, अलवर)"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                className="w-full p-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-teal-700"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-xs font-bold text-gray-700">पेमेंट का तरीका चुनें</p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("cod")}
-                  className={`p-2.5 rounded-xl border text-xs font-bold ${
-                    paymentMethod === "cod"
-                      ? "border-teal-700 bg-teal-50 text-teal-900"
-                      : "border-gray-200 text-gray-600"
-                  }`}
-                >
-                  💵 Cash on Delivery
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("upi")}
-                  className={`p-2.5 rounded-xl border text-xs font-bold ${
-                    paymentMethod === "upi"
-                      ? "border-teal-700 bg-teal-50 text-teal-900"
-                      : "border-gray-200 text-gray-600"
-                  }`}
-                >
-                  📱 UPI (GPay / PhonePe)
-                </button>
-              </div>
-
-              {paymentMethod === "upi" && (
-                <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs space-y-2">
-                  <p className="font-bold text-gray-800">
-                    UPI ID: <span className="select-all text-teal-900">{STORE_UPI_ID}</span>
-                  </p>
-                  <a
-                    href={`upi://pay?pa=${STORE_UPI_ID}&pn=Zavik&am=${grandTotal}&cu=INR`}
-                    className="block text-center bg-teal-800 hover:bg-teal-900 text-white py-2 rounded-lg font-bold"
-                  >
-                    UPI ऐप से ₹{grandTotal} Pay करें
-                  </a>
-                  <p className="text-[11px] text-gray-600">
-                    पेमेंट करने के बाद नीचे "ऑर्डर कन्फर्म करें" बटन दबाएं।
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-teal-800 hover:bg-teal-900 text-white py-3.5 rounded-xl font-extrabold text-sm shadow-md disabled:opacity-60"
-            >
-              {loading
-                ? "ऑर्डर भेजा जा रहा है..."
-                : paymentMethod === "upi"
-                ? "ऑर्डर कन्फर्म करें (UPI)"
-                : "ऑर्डर कन्फर्म करें (Cash on Delivery)"}
-            </button>
-          </form>
+          <CheckoutView
+            cart={cart}
+            products={products}
+            onAdd={(item) => addToCart(item)}
+            onRemove={(id) => removeFromCart(id)}
+            onBack={() => setShowCheckout(false)}
+            onOpenSearch={() => setShowCheckout(false)}
+            onOpenLocation={() => { setShowCheckout(false); }}
+            onOrderSuccess={() => {
+              setCart({});
+              setShowCheckout(false);
+              setOrderSuccess(true);
+            }}
+            getProductImage={getProductImage}
+            selectedLoc={selectedLoc}
+            userName={typeof userName !== "undefined" ? userName : ""}
+            userPhone={typeof userPhone !== "undefined" ? userPhone : ""}
+          />
         )}
       </main>
 
