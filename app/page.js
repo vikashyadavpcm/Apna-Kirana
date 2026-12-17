@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import ProfileView from "./ProfileView";
 import HomeBestsellers from "./HomeBestsellers";
+import HomeCategorySections from "./HomeCategorySections";
 import CheckoutView from "./CheckoutView";
 import ProductGalleryModal from "./ProductGalleryModal";
 import {
@@ -618,7 +619,7 @@ export default function ZavikGroceryStore() {
   return (
     <div className="min-h-screen bg-slate-50 pb-36 font-sans">
       {/* Blinkit-Style Hero Header in Zavik Teal & Mint Theme */}
-      <header className="sticky top-0 z-30 bg-gradient-to-b from-[#FFF4C8] via-[#FCEFB4] to-[#F7E082] shadow-xs">
+      <header className="sticky top-0 z-30 bg-gradient-to-b from-[#0B4D3C] via-[#0E5B47] to-[#136E56] text-white shadow-xs">
         <div className="max-w-6xl mx-auto px-4 pt-4 pb-3">
           <div className="flex justify-between items-start gap-2">
             <div className="flex items-start gap-2.5">
@@ -790,6 +791,14 @@ export default function ZavikGroceryStore() {
             {/* Blinkit-Style Bestsellers 2x2 Collage Grid */}
             {selectedCategory === "सभी" && !search && (
               <HomeBestsellers
+                onSelectCategory={(cat) => {
+                  setSelectedCategory(cat);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              />
+            )}
+            {selectedCategory === "सभी" && !search && (
+              <HomeCategorySections
                 onSelectCategory={(cat) => {
                   setSelectedCategory(cat);
                   window.scrollTo({ top: 0, behavior: "smooth" });
