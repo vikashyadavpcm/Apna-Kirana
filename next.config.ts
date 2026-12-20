@@ -1,16 +1,19 @@
-import type { NextConfig } from "next";
+﻿import type { NextConfig } from "next";
+
+const isAdminSite = process.env.NEXT_PUBLIC_APP_MODE === "admin";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
+  async redirects() {
+    if (isAdminSite) {
+      return [
+        {
+          source: "/",
+          destination: "/admin",
+          permanent: false,
+        },
+      ];
+    }
+    return [];
   },
 };
 
