@@ -1,85 +1,109 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #111827;
+  --zavik-brand: #0b4d3c;
+  --zavik-brand-dark: #083a2d;
+  --zavik-brand-light: #136e56;
+  --zavik-accent: #0c831f;
+  --zavik-gold: #f6d48a;
+  --zavik-bg: #f5f7fa;
+  --zavik-surface: #ffffff;
+  --zavik-border: #e6ebf1;
+  --zavik-tile: #edf4f8;
+  --zavik-text: #0f172a;
+  --zavik-muted: #64748b;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
+html,
 body {
-  background: #f8fafc;
-  color: #111827;
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--zavik-bg);
+  color: var(--zavik-text);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Noto Sans Devanagari", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
-input,
-textarea,
-select {
-  color: #111827 !important;
-  background-color: #ffffff !important;
+/* Crisp Blinkit-style cards */
+.bg-white.rounded-2xl,
+.bg-white.rounded-3xl {
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
 }
 
-input::placeholder,
-textarea::placeholder {
-  color: #6b7280 !important;
-  opacity: 1 !important;
+/* Subtle hover lift on desktop */
+@media (hover: hover) {
+  button:hover {
+    transition: all 0.18s ease;
+  }
 }
 
-/* Dark Theme Rules */
-html[data-theme="dark"],
-html[data-theme="dark"] body {
-  background-color: #0f172a !important;
-  color: #f1f5f9 !important;
+/* Native touch feedback */
+button:active {
+  transform: scale(0.985);
 }
 
-html[data-theme="dark"] .bg-slate-50,
-html[data-theme="dark"] .bg-gray-50,
-html[data-theme="dark"] .bg-gray-100 {
-  background-color: #0f172a !important;
+/* Clean input focus ring */
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--zavik-brand) !important;
+  box-shadow: 0 0 0 3px rgba(11, 77, 60, 0.1);
 }
 
-html[data-theme="dark"] .bg-white {
-  background-color: #1e293b !important;
-  border-color: #334155 !important;
+/* Hide ugly scrollbars on carousels & category strips */
+.no-scrollbar::-webkit-scrollbar,
+.overflow-x-auto::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar,
+.overflow-x-auto {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-html[data-theme="dark"] .bg-white\/95 {
-  background-color: rgba(30, 41, 59, 0.95) !important;
-  border-color: #334155 !important;
+/* Subtle desktop vertical scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
 
-html[data-theme="dark"] .text-gray-900,
-html[data-theme="dark"] .text-gray-800 {
-  color: #f8fafc !important;
+/* Smooth modal / sheet animation */
+@keyframes zavikFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-html[data-theme="dark"] .text-gray-700,
-html[data-theme="dark"] .text-gray-600,
-html[data-theme="dark"] .text-gray-500,
-html[data-theme="dark"] .text-gray-400 {
-  color: #cbd5e1 !important;
+.fixed.inset-0 > div,
+.fixed.inset-0 > form {
+  animation: zavikFadeUp 0.2s ease-out;
 }
 
-html[data-theme="dark"] .border-gray-100,
-html[data-theme="dark"] .border-gray-200 {
-  border-color: #334155 !important;
+/* Crisp product images on soft tiles */
+img {
+  -webkit-user-drag: none;
 }
 
-html[data-theme="dark"] input,
-html[data-theme="dark"] textarea,
-html[data-theme="dark"] select {
-  color: #f8fafc !important;
-  background-color: #0f172a !important;
-  border-color: #475569 !important;
-}
-
-html[data-theme="dark"] input::placeholder,
-html[data-theme="dark"] textarea::placeholder {
-  color: #94a3b8 !important;
+/* Mobile bottom bar safe-area */
+.fixed.bottom-0 {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
