@@ -1,43 +1,65 @@
-"use client";
-import { useState, useEffect } from "react";
+﻿"use client";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import ProfileView from "./ProfileView";
-import HomeBestsellers from "./HomeBestsellers";
-import HomeCategorySections from "./HomeCategorySections";
 import CheckoutView from "./CheckoutView";
 import ProductGalleryModal from "./ProductGalleryModal";
 import {
   Search,
+  MapPin,
+  ChevronDown,
+  ChevronRight,
+  ShoppingCart,
+  User,
+  Clock,
   Plus,
   Minus,
-  CheckCircle,
-  Sparkles,
-  ArrowLeft,
-  ShoppingBag,
-  MapPin,
-  Contact,
-  Camera,
-  Image as ImageIcon,
   Home,
   LayoutGrid,
   FileText,
-  ChevronDown,
-  User,
+  X,
+  CheckCircle2,
+  Navigation,
+  ArrowLeft,
 } from "lucide-react";
 
-const CATEGORY_ICONS = {
-  "All": "🛒",
-  "Atta, Rice & Dal": "🌾",
-  "Atta, Rice & Dal": "🌾",
-  "Atta, Rice & Dal": "🥣",
-  "Oil, Ghee & Masala": "🫗",
-  "Oil, Ghee & Masala": "🌶️",
-  "Dairy & Bread": "🥛",
-  "Tea, Coffee & Breakfast": "☕",
-  "Cleaners & Household": "🧼",
-  "Snacks & Namkeen": "🍪",
-  "Spiritual Needs": "🪔",
-};
+function getProductImage(item) {
+  if (item?.image_url && item.image_url.trim()) return item.image_url.trim();
+  const n = (item?.name || "").toLowerCase();
+  if (n.includes("आटा") || n.includes("atta")) return "/products/atta.jpg";
+  if (n.includes("चावल") || n.includes("rice") || n.includes("basmati")) return "/products/rice.jpg";
+  if (n.includes("बेसन") || n.includes("besan")) return "/products/besan.jpg";
+  if (n.includes("सूजी") || n.includes("suji") || n.includes("rava") || n.includes("sooji")) return "/products/suji.jpg";
+  if (n.includes("चाय") || n.includes("tea")) return "/products/tea.jpg";
+  if (n.includes("चीनी") || n.includes("sugar")) return "/products/sugar.jpg";
+  if (n.includes("कॉफी") || n.includes("coffee")) return "/products/coffee.jpg";
+  if (n.includes("मैगी") || n.includes("maggi") || n.includes("noodle")) return "/products/noodles.jpg";
+  if (n.includes("दूध") || n.includes("milk")) return "/products/milk.jpg";
+  if (n.includes("बटर") || n.includes("butter")) return "/products/butter.jpg";
+  if (n.includes("दही") || n.includes("dahi") || n.includes("curd")) return "/products/dahi.jpg";
+  if (n.includes("पनीर") || n.includes("paneer")) return "/products/paneer.jpg";
+  if (n.includes("घी") || n.includes("ghee")) return "/products/ghee.jpg";
+  if (n.includes("सरसों") || n.includes("mustard")) return "/products/mustard-oil.jpg";
+  if (n.includes("सोयाबीन") || n.includes("soybean") || n.includes("refined") || n.includes("sunflower")) return "/products/soybean-oil.jpg";
+  if (n.includes("चना दाल") || n.includes("chana dal")) return "/products/chana-dal.jpg";
+  if (n.includes("तूर") || n.includes("toor") || n.includes("arhar")) return "/products/toor-dal.jpg";
+  if (n.includes("मूंग") || n.includes("moong")) return "/products/moong-dal.jpg";
+  if (n.includes("राजमा") || n.includes("rajma")) return "/products/rajma.jpg";
+  if (n.includes("अगरबत्ती") || n.includes("agarbatti")) return "/products/agarbatti.jpg";
+  if (n.includes("कपूर") || n.includes("kapoor")) return "/products/kapoor.jpg";
+  if (n.includes("बिस्कुट") || n.includes("biscuit") || n.includes("parle") || n.includes("oreo")) return "/products/biscuits.jpg";
+  if (n.includes("चिप्स") || n.includes("chips") || n.includes("lay")) return "/products/chips.jpg";
+  if (n.includes("भुजिया") || n.includes("bhujia") || n.includes("namkeen")) return "/products/bhujia.jpg";
+  if (n.includes("नमक") || n.includes("salt")) return "/products/salt.jpg";
+  if (n.includes("धनिया") || n.includes("dhania")) return "/products/dhania.jpg";
+  if (n.includes("लाल मिर्च") || n.includes("lal mirch") || n.includes("mirch")) return "/products/mirch.jpg";
+  if (n.includes("जीरा") || n.includes("jeera")) return "/products/jeera.jpg";
+  if (n.includes("हल्दी") || n.includes("haldi")) return "/products/haldi.jpg";
+  if (n.includes("डिटॉल") || n.includes("dettol") || n.includes("soap") || n.includes("साबुन")) return "/products/soap.jpg";
+  if (n.includes("विम") || n.includes("vim") || n.includes("dishwash")) return "/products/dishwash.jpg";
+  if (n.includes("सर्फ") || n.includes("surf") || n.includes("detergent") || n.includes("ariel") || n.includes("tide")) return "/products/detergent.jpg";
+  return "";
+}
 
 function getProductImages(item) {
   const arr = Array.isArray(item?.images) ? item.images.filter(Boolean) : [];
@@ -46,1115 +68,987 @@ function getProductImages(item) {
   return single ? [single] : [];
 }
 
-function getProductImage(item) {
-  if (item?.image_url) return item.image_url;
-  const n = (item?.name || "").toLowerCase();
-  if (n.includes("आटा") || n.includes("atta")) return "/products/atta.jpg";
-  if (n.includes("चावल") || n.includes("rice") || n.includes("बासमती")) return "/products/rice.jpg";
-  if (n.includes("बेसन") || n.includes("besan")) return "/products/besan.jpg";
-  if (n.includes("सूजी") || n.includes("रवा") || n.includes("suji")) return "/products/suji.jpg";
-  if (n.includes("चाय") || n.includes("tea")) return "/products/tea.jpg";
-  if (n.includes("चीनी") || n.includes("sugar")) return "/products/sugar.jpg";
-  if (n.includes("कॉफी") || n.includes("coffee")) return "/products/coffee.jpg";
-  if (n.includes("मैगी") || n.includes("नूडल्स") || n.includes("maggi") || n.includes("noodles")) return "/products/noodles.jpg";
-  if (n.includes("दूध") || n.includes("milk")) return "/products/milk.jpg";
-  if (n.includes("बटर") || n.includes("मक्खन") || n.includes("butter")) return "/products/butter.jpg";
-  if (n.includes("दही") || n.includes("dahi") || n.includes("curd")) return "/products/dahi.jpg";
-  if (n.includes("पनीर") || n.includes("paneer")) return "/products/paneer.jpg";
-  if (n.includes("घी") || n.includes("ghee")) return "/products/ghee.jpg";
-  if (n.includes("सरसों") || n.includes("mustard")) return "/products/mustard-oil.jpg";
-  if (n.includes("सोयाबीन") || n.includes("रिफाइंड") || n.includes("soybean")) return "/products/soybean-oil.jpg";
-  if (n.includes("चना") || n.includes("chana")) return "/products/chana-dal.jpg";
-  if (n.includes("तूर") || n.includes("अरहर") || n.includes("toor") || n.includes("arhar")) return "/products/toor-dal.jpg";
-  if (n.includes("मूंग") || n.includes("moong")) return "/products/moong-dal.jpg";
-  if (n.includes("राजमा") || n.includes("rajma")) return "/products/rajma.jpg";
-  if (n.includes("अगरबत्ती") || n.includes("agarbatti")) return "/products/agarbatti.jpg";
-  if (n.includes("कपूर") || n.includes("kapoor") || n.includes("camphor")) return "/products/kapoor.jpg";
-  if (n.includes("बिस्कुट") || n.includes("पार्ले") || n.includes("biscuit") || n.includes("parle")) return "/products/biscuits.jpg";
-  if (n.includes("चिप्स") || n.includes("लेज़") || n.includes("chips") || n.includes("lays")) return "/products/chips.jpg";
-  if (n.includes("भुजिया") || n.includes("नमकीन") || n.includes("bhujia")) return "/products/bhujia.jpg";
-  if (n.includes("नमक") || n.includes("salt")) return "/products/salt.jpg";
-  if (n.includes("धनिया") || n.includes("dhania") || n.includes("coriander")) return "/products/dhania.jpg";
-  if (n.includes("मिर्च") || n.includes("mirch") || n.includes("chilli")) return "/products/mirch.jpg";
-  if (n.includes("जीरा") || n.includes("jeera") || n.includes("cumin")) return "/products/jeera.jpg";
-  if (n.includes("हल्दी") || n.includes("haldi") || n.includes("turmeric")) return "/products/haldi.jpg";
-  if (n.includes("साबुन") || n.includes("डिटॉल") || n.includes("soap") || n.includes("dettol")) return "/products/soap.jpg";
-  if (n.includes("विम") || n.includes("बर्तन") || n.includes("vim") || n.includes("dish")) return "/products/dishwash.jpg";
-  if (n.includes("सर्फ") || n.includes("डिटर्जेंट") || n.includes("surf") || n.includes("detergent")) return "/products/detergent.jpg";
-  return null;
+const QUICK_CATEGORIES = [
+  { name: "Vegetables & Fruits", img: "/categories/veg-fruits.jpg" },
+  { name: "Dairy & Bread", img: "/products/milk.jpg" },
+  { name: "Atta, Rice & Dal", img: "/products/atta.jpg" },
+  { name: "Oil, Ghee & Masala", img: "/products/mustard-oil.jpg" },
+  { name: "Snacks & Namkeen", img: "/products/chips.jpg" },
+  { name: "Drinks & Juices", img: "/categories/drinks-juices.jpg" },
+  { name: "Tea, Coffee & Breakfast", img: "/products/tea.jpg" },
+  { name: "Sweets & Chocolates", img: "/categories/sweets-chocolates.jpg" },
+  { name: "Ice Creams", img: "/categories/ice-creams.jpg" },
+  { name: "Sauces & Spreads", img: "/categories/sauces-spreads.jpg" },
+  { name: "Dry Fruits & Cereals", img: "/categories/dry-fruits.jpg" },
+  { name: "Bath & Body", img: "/products/soap.jpg" },
+  { name: "Cleaners & Household", img: "/products/detergent.jpg" },
+  { name: "Baby Care", img: "/categories/baby-care.jpg" },
+  { name: "Pet Store", img: "/categories/pet-store.jpg" },
+  { name: "Electronics", img: "/categories/electronics.jpg" },
+];
+
+const ALL_CATEGORY_SECTIONS = [
+  {
+    title: "Grocery & Kitchen",
+    items: [
+      { name: "Vegetables & Fruits", img: "/categories/veg-fruits.jpg" },
+      { name: "Atta, Rice & Dal", img: "/products/atta.jpg" },
+      { name: "Oil, Ghee & Masala", img: "/products/mustard-oil.jpg" },
+      { name: "Dairy & Bread", img: "/products/milk.jpg" },
+      { name: "Dry Fruits & Cereals", img: "/categories/dry-fruits.jpg" },
+      { name: "Kitchen & Appliances", img: "/categories/kitchenware.jpg" },
+      { name: "Kids Corner", img: "/categories/kids-corner.jpg" },
+      { name: "Spiritual Needs", img: "/products/agarbatti.jpg" },
+    ],
+  },
+  {
+    title: "Snacks & Drinks",
+    items: [
+      { name: "Snacks & Namkeen", img: "/products/chips.jpg" },
+      { name: "Sweets & Chocolates", img: "/categories/sweets-chocolates.jpg" },
+      { name: "Drinks & Juices", img: "/categories/drinks-juices.jpg" },
+      { name: "Tea, Coffee & Breakfast", img: "/products/tea.jpg" },
+      { name: "Sauces & Spreads", img: "/categories/sauces-spreads.jpg" },
+      { name: "Ice Creams", img: "/categories/ice-creams.jpg" },
+      { name: "Paan Wala", img: "/categories/paan-corner.jpg" },
+      { name: "Photo Print & Copy", img: "/categories/photo-print.jpg" },
+    ],
+  },
+  {
+    title: "Personal Care & Household",
+    items: [
+      { name: "Bath & Body", img: "/products/soap.jpg" },
+      { name: "Hair", img: "/categories/hair-care.jpg" },
+      { name: "Skin & Face Care", img: "/categories/skin-face.jpg" },
+      { name: "Baby Care", img: "/categories/baby-care.jpg" },
+      { name: "Cleaners & Household", img: "/products/detergent.jpg" },
+      { name: "Pet Store", img: "/categories/pet-store.jpg" },
+      { name: "Electronics", img: "/categories/electronics.jpg" },
+      { name: "Stationery & Toys", img: "/categories/stationery-toys.jpg" },
+    ],
+  },
+];
+
+const QUICK_LOCATIONS = [
+  "Basant Vihar, Alwar",
+  "Scheme 10, Alwar",
+  "Aazad Nagar, Alwar",
+  "Shanti Kunj, Alwar",
+  "Malviya Nagar, Alwar",
+  "Kala Kuan, Alwar",
+];
+
+function ProductCard({ item, qty, onAdd, onRemove, onOpen }) {
+  const img = getProductImage(item);
+  const mrp = Number(item.mrp || 0);
+  const price = Number(item.selling_price || 0);
+  const discount = mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
+
+  return (
+    <div className="bg-white rounded-xl border border-[#E8ECEF] p-2.5 flex flex-col justify-between relative hover:border-[#0C831F]/40 hover:shadow-[0_4px_14px_rgba(15,23,42,0.06)] transition h-full">
+      {discount > 0 && (
+        <span className="absolute top-2 left-2 bg-[#2563EB] text-white text-[9.5px] font-extrabold px-1.5 py-0.5 rounded z-10 leading-none">
+          {discount}% OFF
+        </span>
+      )}
+
+      <div
+        onClick={() => onOpen(item)}
+        className="h-28 sm:h-32 w-full flex items-center justify-center overflow-hidden rounded-lg bg-white cursor-pointer mb-2"
+      >
+        {img ? (
+          <img
+            src={img}
+            alt={item.name}
+            className="h-full w-full object-contain p-1.5 transition-transform duration-200 hover:scale-105"
+          />
+        ) : (
+          <span className="text-3xl">📦</span>
+        )}
+      </div>
+
+      <div className="flex-1 flex flex-col justify-between">
+        <div>
+          <span className="inline-flex items-center gap-1 bg-[#F4F6F8] text-[#475569] text-[9px] font-extrabold px-1.5 py-0.5 rounded mb-1.5">
+            <Clock className="w-2.5 h-2.5" /> 12 MINS
+          </span>
+          <h3
+            onClick={() => onOpen(item)}
+            className="text-[12.5px] font-bold text-[#1F2937] line-clamp-2 leading-snug cursor-pointer min-h-[34px]"
+          >
+            {item.name}
+          </h3>
+          <p className="text-[11px] text-[#6B7280] mt-1">{item.unit}</p>
+        </div>
+
+        <div className="mt-2.5 flex items-center justify-between gap-1">
+          <div className="leading-tight">
+            <p className="text-[13px] font-extrabold text-[#111827]">₹{price}</p>
+            {mrp > price && (
+              <p className="text-[10.5px] text-[#9CA3AF] line-through">₹{mrp}</p>
+            )}
+          </div>
+
+          {qty === 0 ? (
+            <button
+              type="button"
+              onClick={() => onAdd(item)}
+              className="border border-[#0C831F] bg-[#F7FFF9] text-[#0C831F] hover:bg-[#0C831F] hover:text-white px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold tracking-wide transition"
+            >
+              ADD
+            </button>
+          ) : (
+            <div className="flex items-center gap-2 bg-[#0C831F] text-white px-2 py-1.5 rounded-lg shadow-xs">
+              <button type="button" onClick={() => onRemove(item.id)} aria-label="Remove">
+                <Minus className="w-3 h-3" />
+              </button>
+              <span className="text-[11px] font-extrabold min-w-[12px] text-center">{qty}</span>
+              <button type="button" onClick={() => onAdd(item)} aria-label="Add">
+                <Plus className="w-3 h-3" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
-function getProductIcon(name = "", category = "") {
-  const n = name.toLowerCase();
-  if (n.includes("आटा") || n.includes("atta")) return "🌾";
-  if (n.includes("चावल") || n.includes("rice")) return "🍚";
-  if (n.includes("बेसन") || n.includes("सूजी")) return "🥣";
-  if (n.includes("दाल") || n.includes("dal") || n.includes("राजमा")) return "🫘";
-  if (n.includes("तेल") || n.includes("oil")) return "🫗";
-  if (n.includes("घी") || n.includes("ghee") || n.includes("बटर") || n.includes("मक्खन")) return "🧈";
-  if (n.includes("नमक") || n.includes("salt")) return "🧂";
-  if (n.includes("हल्दी") || n.includes("मिर्च") || n.includes("धनिया")) return "🌶️";
-  if (n.includes("जीरा")) return "🌿";
-  if (n.includes("दूध") || n.includes("milk")) return "🥛";
-  if (n.includes("दही")) return "🥣";
-  if (n.includes("पनीर")) return "🧀";
-  if (n.includes("चाय") || n.includes("tea")) return "🍵";
-  if (n.includes("कॉफी") || n.includes("coffee")) return "☕";
-  if (n.includes("चीनी") || n.includes("sugar")) return "🍬";
-  if (n.includes("मैगी") || n.includes("नूडल्स")) return "🍜";
-  if (n.includes("बिस्कुट")) return "🍪";
-  if (n.includes("भुजिया")) return "🥨";
-  if (n.includes("चिप्स")) return "🥔";
-  if (n.includes("साबुन")) return "🧼";
-  if (n.includes("सर्फ") || n.includes("डिटर्जेंट")) return "🧺";
-  if (n.includes("विम") || n.includes("बर्तन")) return "🧽";
-  if (n.includes("कपूर")) return "🕯️";
-  if (n.includes("अगरबत्ती")) return "🪔";
-  return CATEGORY_ICONS[category] || "🛍️";
-}
-
-export default function ZavikGroceryStore() {
+export default function HomePage() {
   const [products, setProducts] = useState([]);
   const [fetching, setFetching] = useState(true);
   const [cart, setCart] = useState({});
-  const [activeProduct, setActiveProduct] = useState(null);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [showCategoriesPage, setShowCategoriesPage] = useState(false);
-  const [selectedSubCat, setSelectedSubCat] = useState("All");
-
-  useEffect(() => {
-    setSelectedSubCat("All");
-  }, [selectedCategory]);
   const [showCheckout, setShowCheckout] = useState(false);
-  const [orderSuccess, setOrderSuccess] = useState(false);
-
   const [showProfile, setShowProfile] = useState(false);
-  const [userPhoto, setUserPhoto] = useState(null);
-
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
-  const [locationLink, setLocationLink] = useState("");
-  const [locLoading, setLocLoading] = useState(false);
-
   const [showLocationModal, setShowLocationModal] = useState(false);
-  const [locationSearch, setLocationSearch] = useState("");
-  const [locationResults, setLocationResults] = useState([]);
-  const [selectedLoc, setSelectedLoc] = useState(null);
+  const [customAddr, setCustomAddr] = useState("");
+  const [orderSuccess, setOrderSuccess] = useState(false);
+  const [activeProduct, setActiveProduct] = useState(null);
 
-  const [parchiFile, setParchiFile] = useState(null);
-  const [parchiPreview, setParchiPreview] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState("cod");
-  const [installPrompt, setInstallPrompt] = useState(null);
-
-  const STORE_UPI_ID = "8741883697-3@axl";
+  const [selectedLoc, setSelectedLoc] = useState({ label: "Basant Vihar, Alwar" });
+  const [userName, setUserName] = useState("");
+  const [userPhone, setUserPhone] = useState("");
+  const [userPhoto, setUserPhoto] = useState("");
+  const [theme, setTheme] = useState("light");
 
   useEffect(() => {
-    fetchProducts();
-    const savedCart = localStorage.getItem("apna_kirana_cart");
-    if (savedCart) {
-      try {
-        setCart(JSON.parse(savedCart));
-      } catch {}
-    }
-
-    const savedTheme = localStorage.getItem("zavik_theme") || "light";
-    document.documentElement.setAttribute("data-theme", savedTheme);const savedPhoto = localStorage.getItem("zavik_user_photo");
-    if (savedPhoto) setUserPhoto(savedPhoto);
-
-    const savedInfo = localStorage.getItem("zavik_user_info");
-    if (savedInfo) {
-      try {
-        const u = JSON.parse(savedInfo);
-        if (u.name) setName(u.name);
-        if (u.phone) setPhone(u.phone);
-      } catch {}
-    }
-
-    const savedLoc = localStorage.getItem("zavik_location");
-    if (savedLoc) {
-      try {
-        const parsed = JSON.parse(savedLoc);
-        setSelectedLoc(parsed);
-        setLocationLink(parsed.mapsUrl || "");
-        setAddress((prev) => prev || parsed.label || "");
-      } catch {
-        setShowLocationModal(true);
+    try {
+      const savedLoc = localStorage.getItem("zavik_loc");
+      if (savedLoc) setSelectedLoc(JSON.parse(savedLoc));
+      const savedUser = localStorage.getItem("zavik_user");
+      if (savedUser) {
+        const u = JSON.parse(savedUser);
+        setUserName(u.name || "");
+        setUserPhone(u.phone || "");
       }
-    } else {
-      setShowLocationModal(true);
-    }
-
-    const handler = (e) => {
-      e.preventDefault();
-      setInstallPrompt(e);
-    };
-    window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
+      const savedPhoto = localStorage.getItem("zavik_photo");
+      if (savedPhoto) setUserPhoto(savedPhoto);
+      const savedCart = localStorage.getItem("zavik_cart");
+      if (savedCart) setCart(JSON.parse(savedCart));
+      const savedTheme = localStorage.getItem("zavik_theme");
+      if (savedTheme) setTheme(savedTheme);
+    } catch {}
+    fetchProducts();
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("apna_kirana_cart", JSON.stringify(cart));
+    try {
+      localStorage.setItem("zavik_cart", JSON.stringify(cart));
+    } catch {}
   }, [cart]);
-
-  async function handleInstallApp() {
-    if (!installPrompt) return;
-    installPrompt.prompt();
-    const { outcome } = await installPrompt.userChoice;
-    if (outcome === "accepted") setInstallPrompt(null);
-  }
 
   async function fetchProducts() {
     setFetching(true);
     const { data } = await supabase
       .from("products")
       .select("*")
-      .eq("in_stock", true)
-      .order("id");
-    if (data) setProducts(data);
+      .order("created_at", { ascending: false });
+    if (data) setProducts(data.filter((p) => p.in_stock !== false));
     setFetching(false);
   }
 
-  function handleParchiSelect(file) {
-    if (!file) return;
-    setParchiFile(file);
-    setParchiPreview(URL.createObjectURL(file));
+  function addToCart(item) {
+    setCart((prev) => {
+      const existing = prev[item.id];
+      return {
+        ...prev,
+        [item.id]: { ...item, qty: existing ? existing.qty + 1 : 1 },
+      };
+    });
   }
 
-  function detectMyLocation() {
-    if (!navigator.geolocation) {
-      alert("आपका ब्राउज़र GPS सपोर्ट नहीं करता, कृपया एरिया सर्च करें।");
-      return;
-    }
-    setLocLoading(true);
+  function removeFromCart(id) {
+    setCart((prev) => {
+      const existing = prev[id];
+      if (!existing) return prev;
+      if (existing.qty <= 1) {
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      }
+      return { ...prev, [id]: { ...existing, qty: existing.qty - 1 } };
+    });
+  }
+
+  function saveLocation(label, lat = null, lng = null) {
+    const obj = { label, lat, lng };
+    setSelectedLoc(obj);
+    try {
+      localStorage.setItem("zavik_loc", JSON.stringify(obj));
+    } catch {}
+    setShowLocationModal(false);
+    setCustomAddr("");
+  }
+
+  function detectGPS() {
+    if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const { latitude, longitude } = pos.coords;
-        let label = "अलवर (वर्तमान लोकेशन)";
         try {
           const res = await fetch(
             `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
           );
           const data = await res.json();
           const a = data.address || {};
-          label = [a.suburb || a.neighbourhood || a.road, a.city || a.town || "Alwar"]
+          const short = [a.suburb || a.neighbourhood || a.road, a.city || a.town || "Alwar"]
             .filter(Boolean)
             .join(", ");
-        } catch {}
-        setSelectedLoc({
-          label,
-          lat: latitude,
-          lng: longitude,
-          mapsUrl: `https://maps.google.com/?q=${latitude},${longitude}`,
-        });
-        setLocLoading(false);
+          saveLocation(short || "Current Location", latitude, longitude);
+        } catch {
+          saveLocation("Current GPS Location", latitude, longitude);
+        }
       },
-      () => {
-        setLocLoading(false);
-        alert("कृपया फोन की Location (GPS) चालू करें या नीचे एरिया सर्च करें।");
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
+      () => alert("Location permission allow karein")
     );
   }
 
-  async function searchArea(q) {
-    setLocationSearch(q);
-    if (q.trim().length < 3) {
-      setLocationResults([]);
-      return;
-    }
-    try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + " Alwar India")}&limit=5`
-      );
-      const data = await res.json();
-      setLocationResults(data || []);
-    } catch {}
-  }
-
-  function confirmLocation() {
-    if (!selectedLoc) return;
-    localStorage.setItem("zavik_location", JSON.stringify(selectedLoc));
-    setLocationLink(selectedLoc.mapsUrl);
-    setAddress((prev) => prev || selectedLoc.label);
-    setShowLocationModal(false);
-  }
-
-  async function handlePickContact() {
-    if (!("contacts" in navigator && "ContactsManager" in window)) {
-      alert("डायरेक्ट कॉन्टैक्ट पिकर केवल मोबाइल Chrome में चलता है। कृपया नाम और नंबर टाइप करें।");
-      return;
-    }
-    try {
-      const contacts = await navigator.contacts.select(["name", "tel"], { multiple: false });
-      if (contacts && contacts.length > 0) {
-        const c = contacts[0];
-        if (c.name?.[0]) setName(c.name[0]);
-        if (c.tel?.[0]) setPhone(c.tel[0].replace(/\D/g, "").slice(-10));
-      }
-    } catch {}
-  }
-
-  const addToCart = (product) => {
-    setCart((prev) => ({
-      ...prev,
-      [product.id]: { ...product, qty: (prev[product.id]?.qty || 0) + 1 },
-    }));
-  };
-
-  const removeFromCart = (id) => {
-    setCart((prev) => {
-      const updated = { ...prev };
-      if (!updated[id]) return prev;
-      if (updated[id].qty > 1) updated[id] = { ...updated[id], qty: updated[id].qty - 1 };
-      else delete updated[id];
-      return updated;
-    });
-  };
-
-  const cartItems = Object.values(cart);
-  const totalQty = cartItems.reduce((sum, item) => sum + item.qty, 0);
-  const totalAmount = cartItems.reduce((sum, item) => sum + item.selling_price * item.qty, 0);
-  const totalSavings = cartItems.reduce(
-    (sum, item) => sum + Math.max(0, item.mrp - item.selling_price) * item.qty,
+  const cartItems = useMemo(() => Object.values(cart), [cart]);
+  const totalItems = cartItems.reduce((s, c) => s + (c.qty || 0), 0);
+  const totalAmount = cartItems.reduce(
+    (s, c) => s + Number(c.selling_price || 0) * (c.qty || 0),
     0
   );
 
-  const FREE_DELIVERY_LIMIT = 199;
-  const DELIVERY_CHARGE = 20;
-  const deliveryFee = totalAmount === 0 || totalAmount >= FREE_DELIVERY_LIMIT ? 0 : DELIVERY_CHARGE;
-  const grandTotal = totalAmount + deliveryFee;
-  const remainingForFree = Math.max(0, FREE_DELIVERY_LIMIT - totalAmount);
+  const locText =
+    typeof selectedLoc === "string"
+      ? selectedLoc
+      : selectedLoc?.label || "Alwar, Rajasthan";
 
-  async function handleOrder(e) {
-    e.preventDefault();
-    if (cartItems.length === 0 && !parchiFile) {
-      alert("कृपया कार्ट में सामान जोड़ें या Atta, Rice & Dal की पर्ची अपलोड करें!");
-      return;
-    }
-    if (!/^\d{10}$/.test(phone.trim())) {
-      alert("कृपया 10 अंकों का सही मोबाइल नंबर डालें।");
-      return;
-    }
-
-    setLoading(true);
-    let parchiUrl = null;
-    if (parchiFile) {
-      const fileName = `${Date.now()}-${parchiFile.name}`;
-      const { error } = await supabase.storage.from("parchi").upload(fileName, parchiFile);
-      if (!error) {
-        const { data: urlData } = supabase.storage.from("parchi").getPublicUrl(fileName);
-        parchiUrl = urlData.publicUrl;
-      }
-    }
-
-    const fullAddress = `${address.trim()}${
-      locationLink ? ` | 📍 Map: ${locationLink}` : ""
-    } [${paymentMethod === "upi" ? "UPI Payment" : "Cash on Delivery"}]`;
-
-    const { error } = await supabase.from("orders").insert([
-      {
-        customer_name: name.trim(),
-        phone: phone.trim(),
-        address: fullAddress,
-        items: cartItems,
-        total_amount: grandTotal,
-        parchi_url: parchiUrl,
-      },
-    ]);
-
-    setLoading(false);
-    if (!error) {
-      localStorage.setItem(
-        "zavik_user_info",
-        JSON.stringify({ name: name.trim(), phone: phone.trim() })
-      );
-      setOrderSuccess(true);
-      setCart({});
-      localStorage.removeItem("apna_kirana_cart");
-      setParchiFile(null);
-      setParchiPreview(null);
-    } else {
-      alert("ऑर्डर भेजने में समस्या आई, पुनः प्रयास करें।");
-    }
-  }
-
-  const categories = ["All", ...new Set(products.map((p) => p.category).filter(Boolean))];
-
-  const bestsellerCategories = categories
-    .filter((c) => c !== "All")
-    .slice(0, 6)
-    .map((cat) => {
-      const itemsInCat = products.filter((p) => p.category === cat);
-      return {
-        name: cat,
-        items: itemsInCat.slice(0, 4),
-        totalCount: itemsInCat.length,
-      };
+  const filteredProducts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return products.filter((p) => {
+      const matchSearch =
+        !q ||
+        (p.name || "").toLowerCase().includes(q) ||
+        (p.category || "").toLowerCase().includes(q);
+      const matchCat =
+        selectedCategory === "All" ||
+        (p.category || "").toLowerCase() === selectedCategory.toLowerCase();
+      return matchSearch && matchCat;
     });
+  }, [products, search, selectedCategory]);
 
-  
-  const BLINKIT_SECTIONS = [
-  {
-    title: "Grocery & Kitchen",
-    items: [
-      { name: "Vegetables & Fruits", imgs: ["/categories/veg-fruits.jpg"], cats: ["Vegetables & Fruits", "Vegetables & Fruits"] },
-      { name: "Atta, Rice & Dal", imgs: ["/products/atta.jpg", "/products/toor-dal.jpg"], cats: ["Atta, Rice & Dal", "Atta, Rice & Dal", "Atta, Rice & Dal"] },
-      { name: "Oil, Ghee & Masala", imgs: ["/products/mustard-oil.jpg", "/products/mirch.jpg"], cats: ["Oil, Ghee & Masala", "Oil, Ghee & Masala"] },
-      { name: "Dairy & Bread", imgs: ["/products/milk.jpg", "/products/butter.jpg"], cats: ["Dairy & Bread"] },
-      { name: "Bakery & Biscuits", imgs: ["/products/biscuits.jpg"], cats: ["Snacks & Namkeen", "बेकरी"] },
-      { name: "Dry Fruits & Cereals", imgs: ["/categories/dry-fruits.jpg"], cats: ["Dry Fruits & Cereals"] },
-      { name: "Kitchen & Appliances", imgs: ["/categories/kitchenware.jpg"], cats: ["Kitchen & Appliances"] },
-      { name: "Kids Corner", imgs: ["/categories/kids-corner.jpg"], cats: ["किड्स कॉर्नर"] },
-    ],
-  },
-  {
-    title: "Snacks & Drinks",
-    items: [
-      { name: "Chips & Namkeen", imgs: ["/products/chips.jpg", "/products/bhujia.jpg"], cats: ["Snacks & Namkeen"] },
-      { name: "Sweets & Chocolates", imgs: ["/categories/sweets-chocolates.jpg"], cats: ["Sweets & Chocolates"] },
-      { name: "Drinks & Juices", imgs: ["/categories/drinks-juices.jpg"], cats: ["Drinks & Juices"] },
-      { name: "Tea, Coffee & Milk Drinks", imgs: ["/products/tea.jpg", "/products/coffee.jpg"], cats: ["Tea, Coffee & Breakfast"] },
-      { name: "Instant Food", imgs: ["/products/noodles.jpg"], cats: ["Tea, Coffee & Breakfast", "इंस्टेंट फूड"] },
-      { name: "Sauces & Spreads", imgs: ["/categories/sauces-spreads.jpg"], cats: ["Sauces & Spreads"] },
-      { name: "Paan Wala", imgs: ["/categories/paan-corner.jpg"], cats: ["पान कॉर्नर"] },
-      { name: "Ice Creams", imgs: ["/categories/ice-creams.jpg"], cats: ["Ice Creams"] },
-    ],
-  },
-  {
-    title: "Beauty & Personal Care",
-    items: [
-      { name: "Bath & Body Wash", imgs: ["/products/soap.jpg"], cats: ["Cleaners & Household", "Bath & Body"] },
-      { name: "Hair", imgs: ["/categories/hair-care.jpg"], cats: ["हेयर केयर"] },
-      { name: "Skin & Face Care", imgs: ["/categories/skin-face.jpg"], cats: ["स्किन केयर"] },
-      { name: "Beauty & Cosmetics", imgs: ["/categories/beauty-cosmetics.jpg"], cats: ["ब्यूटी"] },
-      { name: "Feminine & Hygiene", imgs: ["/categories/feminine-hygiene.jpg"], cats: ["हाइजीन"] },
-      { name: "Baby Care", imgs: ["/categories/baby-care.jpg"], cats: ["Baby Care"] },
-      { name: "Health & Pharma", imgs: ["/categories/health-pharma.jpg"], cats: ["हेल्थ और फार्मा"] },
-      { name: "Sexual Wellness", imgs: ["/categories/sexual-wellness.jpg"], cats: ["सेक्शुअल वेलनेस"] },
-    ],
-  },
-  {
-    title: "Household Essentials",
-    items: [
-      { name: "Home & Lifestyle", imgs: ["/categories/home-lifestyle.jpg"], cats: ["होम और लाइफस्टाइल"] },
-      { name: "Cleaners & Repellents", imgs: ["/products/detergent.jpg", "/products/dishwash.jpg"], cats: ["Cleaners & Household"] },
-      { name: "Electronics", imgs: ["/categories/electronics.jpg"], cats: ["Electronics"] },
-      { name: "Stationery & Toys", imgs: ["/categories/stationery-toys.jpg"], cats: ["Stationery & Toys", "खिलौने"] },
-      { name: "Spiritual Needs", imgs: ["/products/agarbatti.jpg", "/products/kapoor.jpg"], cats: ["Spiritual Needs"] },
-      { name: "Pet Store", imgs: ["/categories/pet-store.jpg"], cats: ["Pet Store"] },
-      { name: "Pharma Store", imgs: ["/categories/health-pharma.jpg"], cats: ["हेल्थ और फार्मा"] },
-      { name: "Photo Print & Photo Copy", imgs: ["/categories/photo-print.jpg"], cats: ["प्रिंट और फोटोकॉपी"] },
-    ],
-  },
-];
-
-  function matchesBlinkitCategory(p, sel) {
-    if (sel === "All") return true;
-    if (p.category === sel) return true;
-    const n = (p.name || "").toLowerCase();
-    const c = (p.category || "").toLowerCase();
-    if (sel === "Atta, Rice & Dal") return c.includes("आटा") || c.includes("दाल") || c.includes("Atta, Rice & Dal");
-    if (sel === "Oil, Ghee & Masala") return c.includes("तेल") || c.includes("Oil, Ghee & Masala");
-    if (sel === "Dairy, Bread & Eggs") return c.includes("Dairy & Bread");
-    if (sel === "Bakery & Biscuits") return n.includes("बिस्कुट") || n.includes("पार्ले") || n.includes("biscuit");
-    if (sel === "Chips & Namkeen") return n.includes("चिप्स") || n.includes("भुजिया") || n.includes("लेज़") || n.includes("chips");
-    if (sel === "Tea, Coffee & Milk Drinks") return n.includes("चाय") || n.includes("कॉफी") || n.includes("चीनी") || n.includes("tea") || n.includes("coffee") || n.includes("sugar");
-    if (sel === "Instant Food") return n.includes("मैगी") || n.includes("नूडल्स") || n.includes("maggi");
-    if (sel === "Bath & Body") return n.includes("साबुन") || n.includes("डिटॉल") || n.includes("soap");
-    if (sel === "Cleaners & Repellents") return n.includes("विम") || n.includes("सर्फ") || n.includes("बर्तन") || n.includes("detergent") || n.includes("dish");
-    if (sel === "Spiritual Needs") return c.includes("पूजा") || n.includes("अगरबत्ती") || n.includes("कपूर");
-    return false;
-  }
-
-  
-  const SUBCATEGORY_CONFIG = {
-    "Atta, Rice & Dal": [
-      { name: "All", img: "/products/atta.jpg" },
-      { name: "Atta", img: "/products/atta.jpg" },
-      { name: "Rice", img: "/products/rice.jpg" },
-      { name: "Dal", img: "/products/toor-dal.jpg" },
-      { name: "Besan & Sooji", img: "/products/besan.jpg" },
-      { name: "Rajma & Others", img: "/products/rajma.jpg" },
-    ],
-    "Oil, Ghee & Masala": [
-      { name: "All", img: "/products/mustard-oil.jpg" },
-      { name: "Oil", img: "/products/mustard-oil.jpg" },
-      { name: "Desi Ghee", img: "/products/ghee.jpg" },
-      { name: "Powdered Spices", img: "/products/mirch.jpg" },
-      { name: "Whole Spices", img: "/products/jeera.jpg" },
-      { name: "Salt & Sugar", img: "/products/salt.jpg" },
-    ],
-    "Dairy, Bread & Eggs": [
-      { name: "All", img: "/products/milk.jpg" },
-      { name: "Milk", img: "/products/milk.jpg" },
-      { name: "Curd & Yogurt", img: "/products/dahi.jpg" },
-      { name: "Cheese & Butter", img: "/products/butter.jpg" },
-      { name: "Paneer", img: "/products/paneer.jpg" },
-    ],
-    "Bakery & Biscuits": [
-      { name: "All", img: "/products/biscuits.jpg" },
-      { name: "Glucose & Marie", img: "/products/biscuits.jpg" },
-    ],
-    "Chips & Namkeen": [
-      { name: "All", img: "/products/chips.jpg" },
-      { name: "Potato Chips", img: "/products/chips.jpg" },
-      { name: "Bhujia & Namkeen", img: "/products/bhujia.jpg" },
-    ],
-    "Tea, Coffee & Milk Drinks": [
-      { name: "All", img: "/products/tea.jpg" },
-      { name: "Tea", img: "/products/tea.jpg" },
-      { name: "Coffee", img: "/products/coffee.jpg" },
-      { name: "Sugar", img: "/products/sugar.jpg" },
-    ],
-    "Instant Food": [
-      { name: "All", img: "/products/noodles.jpg" },
-      { name: "Noodles", img: "/products/noodles.jpg" },
-    ],
-    "Bath & Body": [
-      { name: "All", img: "/products/soap.jpg" },
-      { name: "Soaps", img: "/products/soap.jpg" },
-    ],
-    "Cleaners & Repellents": [
-      { name: "All", img: "/products/detergent.jpg" },
-      { name: "Dishwash", img: "/products/dishwash.jpg" },
-      { name: "Detergent", img: "/products/detergent.jpg" },
-    ],
-    "Spiritual Needs": [
-      { name: "All", img: "/products/agarbatti.jpg" },
-      { name: "Agarbatti", img: "/products/agarbatti.jpg" },
-      { name: "Kapoor", img: "/products/kapoor.jpg" },
-    ],
-  };
-
-  function matchesSubCategory(p, sub) {
-    if (!sub || sub === "All") return true;
-    const n = (p.name || "").toLowerCase();
-    if (sub === "Atta") return n.includes("आटा") || n.includes("atta");
-    if (sub === "Rice") return n.includes("चावल") || n.includes("rice") || n.includes("बासमती");
-    if (sub === "Dal") return n.includes("दाल") || n.includes("dal");
-    if (sub === "Besan & Sooji") return n.includes("बेसन") || n.includes("सूजी") || n.includes("रवा");
-    if (sub === "Rajma & Others") return n.includes("राजमा");
-    if (sub === "Oil") return n.includes("तेल") || n.includes("oil");
-    if (sub === "Desi Ghee") return n.includes("घी") || n.includes("ghee");
-    if (sub === "Powdered Spices") return n.includes("धनिया") || n.includes("मिर्च") || n.includes("हल्दी");
-    if (sub === "Whole Spices") return n.includes("जीरा");
-    if (sub === "Salt & Sugar") return n.includes("नमक") || n.includes("चीनी") || n.includes("salt");
-    if (sub === "Milk") return n.includes("दूध") || n.includes("milk");
-    if (sub === "Curd & Yogurt") return n.includes("दही");
-    if (sub === "Cheese & Butter") return n.includes("बटर") || n.includes("मक्खन");
-    if (sub === "Paneer") return n.includes("पनीर");
-    if (sub === "Glucose & Marie") return n.includes("बिस्कुट") || n.includes("पार्ले");
-    if (sub === "Potato Chips") return n.includes("चिप्स") || n.includes("लेज़");
-    if (sub === "Bhujia & Namkeen") return n.includes("भुजिया");
-    if (sub === "Tea") return n.includes("चाय");
-    if (sub === "Coffee") return n.includes("कॉफी");
-    if (sub === "Sugar") return n.includes("चीनी");
-    if (sub === "Noodles") return n.includes("मैगी") || n.includes("नूडल्स");
-    if (sub === "Soaps") return n.includes("साबुन") || n.includes("डिटॉल");
-    if (sub === "Dishwash") return n.includes("विम") || n.includes("बर्तन");
-    if (sub === "Detergent") return n.includes("सर्फ");
-    if (sub === "Agarbatti") return n.includes("अगरबत्ती");
-    if (sub === "Kapoor") return n.includes("कपूर");
-    return true;
-  }
-
-  const filteredProducts = products.filter((p) => {
-    const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = matchesBlinkitCategory(p, selectedCategory) && matchesSubCategory(p, selectedSubCat);
-    return matchesSearch && matchesCategory;
-  });
-
-  if (orderSuccess) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-teal-50">
-        <div className="max-w-md w-full bg-white p-8 rounded-3xl shadow-md border border-teal-100">
-          <CheckCircle className="w-16 h-16 text-teal-700 mx-auto mb-4" />
-          <h1 className="text-2xl font-extrabold text-gray-900">ऑर्डर कन्फर्म हो गया!</h1>
-          <p className="text-sm text-gray-600 mt-2">
-            Zavik टीम आपका Atta, Rice & Dal पैक कर रही है। मिनटों में आपके घर आंगन तक डिलीवरी होगी।
-          </p>
-          <button
-            onClick={() => {
-              setOrderSuccess(false);
-              setShowCheckout(false);
-            }}
-            className="mt-6 w-full bg-teal-800 text-white px-6 py-3 rounded-xl font-bold shadow hover:bg-teal-900"
-          >
-            और सामान खरीदें
-          </button>
-        </div>
-      </div>
-    );
-  }
+  // Group products by category for Blinkit-style home carousels
+  const categoryRows = useMemo(() => {
+    const map = {};
+    for (const p of products) {
+      const c = p.category || "Essentials";
+      if (!map[c]) map[c] = [];
+      map[c].push(p);
+    }
+    return Object.entries(map)
+      .filter(([, arr]) => arr.length >= 2)
+      .sort((a, b) => b[1].length - a[1].length)
+      .slice(0, 8);
+  }, [products]);
 
   if (showProfile) {
     return (
       <ProfileView
         onBack={() => setShowProfile(false)}
         userPhoto={userPhoto}
-        onPhotoChange={(img) => {
-          setUserPhoto(img);
-          if (img) localStorage.setItem("zavik_user_photo", img);
+        onPhotoChange={(src) => {
+          setUserPhoto(src);
+          try { localStorage.setItem("zavik_photo", src); } catch {}
         }}
-        userName={name}
-        userPhone={phone}
-        onSaveUser={(n, p) => {
-          setName(n);
-          setPhone(p);
-          localStorage.setItem("zavik_user_info", JSON.stringify({ name: n, phone: p }));
+        userName={userName}
+        userPhone={userPhone}
+        onSaveUser={(name, phone) => {
+          setUserName(name);
+          setUserPhone(phone);
+          try { localStorage.setItem("zavik_user", JSON.stringify({ name, phone })); } catch {}
         }}
         selectedLoc={selectedLoc}
         onOpenLocation={() => {
           setShowProfile(false);
           setShowLocationModal(true);
         }}
-        onOpenParchi={() => setShowCheckout(true)}
+        onOpenParchi={() => {
+          setShowProfile(false);
+          setShowCheckout(true);
+        }}
+        theme={theme}
+        onThemeChange={(t) => {
+          setTheme(t);
+          try { localStorage.setItem("zavik_theme", t); } catch {}
+        }}
       />
     );
   }
 
-  return (
-    <div className="min-h-screen bg-slate-50 pb-36 font-sans">
-      {/* Blinkit-Style Hero Header in Zavik Teal & Mint Theme */}
-      <header className="sticky top-0 z-30 bg-gradient-to-b from-[#0B4D3C] via-[#0E5B47] to-[#136E56] text-white shadow-xs">
-        <div className="max-w-6xl mx-auto px-4 pt-4 pb-3">
-          <div className="flex justify-between items-start gap-2">
-            <div className="flex items-start gap-2.5">
-              <img
-                src="/icon-192.png"
-                alt="Zavik"
-                className="w-11 h-11 rounded-2xl object-contain bg-white p-0.5 shadow mt-0.5"
-              />
-              <div>
-                <p className="text-[11px] font-bold text-teal-100 tracking-wide">
-                  Zavik • मिनटों में Atta, Rice & Dal, घर आंगन
-                </p>
-                <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white leading-tight">
-                  20 minutes
-                </h1>
-                <button
-                  onClick={() => setShowLocationModal(true)}
-                  className="mt-0.5 flex items-center gap-1 text-xs font-bold text-amber-300 hover:text-amber-200"
-                >
-                  <MapPin className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate max-w-[180px]">
-                    {selectedLoc?.label || "Shastri Nagar, Alwar"}
-                  </span>
-                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-                </button>
-              </div>
-            </div>
+  if (showCheckout) {
+    return (
+      <CheckoutView
+        cart={cart}
+        products={products}
+        onAdd={addToCart}
+        onRemove={removeFromCart}
+        onBack={() => setShowCheckout(false)}
+        onOpenSearch={() => setShowCheckout(false)}
+        onOpenLocation={() => {
+          setShowCheckout(false);
+          setShowLocationModal(true);
+        }}
+        onOrderSuccess={() => {
+          setCart({});
+          setShowCheckout(false);
+          setOrderSuccess(true);
+        }}
+        getProductImage={getProductImage}
+        selectedLoc={selectedLoc}
+        userName={userName}
+        userPhone={userPhone}
+      />
+    );
+  }
 
-            <div className="flex items-center gap-2">
-              {installPrompt && (
-                <button
-                  onClick={handleInstallApp}
-                  className="bg-amber-400 hover:bg-amber-300 text-teal-950 text-[11px] font-extrabold px-3 py-1.5 rounded-full shadow"
-                >
-                  📲 ऐप डाउनलोड
-                </button>
-              )}
-              <button
-                onClick={() => setShowProfile(true)}
-                className="w-10 h-10 rounded-full bg-white text-teal-900 flex items-center justify-center overflow-hidden shadow border-2 border-amber-300"
-                title="Profile"
-              >
-                {userPhoto ? (
-                  <img src={userPhoto} alt="Profile" className="w-full h-full object-cover" />
-                ) : (
-                  <User className="w-5 h-5" />
-                )}
-              </button>
-            </div>
+  if (orderSuccess) {
+    return (
+      <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center p-5">
+        <div className="bg-white rounded-3xl border border-[#E8ECEF] p-8 max-w-sm w-full text-center shadow-sm">
+          <div className="w-16 h-16 rounded-full bg-emerald-100 text-[#0C831F] flex items-center justify-center mx-auto mb-4">
+            <CheckCircle2 className="w-9 h-9" />
           </div>
-
-          {/* Search Bar */}
-          <div className="mt-3 relative">
-            <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
-            <input
-              type="text"
-              placeholder='Search "आटा", "सरसों तेल", "दूध", "मैगी"...'
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 rounded-2xl text-sm bg-white shadow-sm outline-none text-gray-900"
-            />
-          </div>
-
-          {/* Horizontal Icon Category Tabs inside Header */}
-          <div className="flex gap-4 overflow-x-auto pt-3.5 pb-1">
-            {categories.map((cat) => {
-              const active = selectedCategory === cat;
-              return (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`flex flex-col items-center shrink-0 pb-1.5 border-b-2 transition ${
-                    active ? "border-amber-300 text-white" : "border-transparent text-teal-100/80"
-                  }`}
-                >
-                  <span className="text-xl leading-none mb-1">{CATEGORY_ICONS[cat] || "🛍️"}</span>
-                  <span className="text-[11px] font-bold whitespace-nowrap">{cat}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Welcome Strip */}
-        {!showCheckout && selectedCategory === "All" && !search && (
-          <div className="bg-teal-950/35 py-2.5 px-4 text-center rounded-b-3xl">
-            <p className="text-sm font-black tracking-widest text-amber-300">
-              ✦ WELCOME TO ZAVIK ✦
-            </p>
-            <p className="text-[11px] text-teal-100">
-              ₹199 से ऊपर के ऑर्डर पर <span className="font-bold text-white">FREE डिलीवरी</span>
-            </p>
-          </div>
-        )}
-      </header>
-
-      <main className="max-w-6xl mx-auto">
-        {!showCheckout ? (
-          <>
-            {/* Free Delivery Progress Bar */}
-            {totalAmount > 0 && (
-              <div className="mx-3 md:mx-4 mt-3 p-3 bg-teal-50 border border-teal-200 rounded-2xl">
-                <p className="text-xs font-bold text-teal-900">
-                  {remainingForFree > 0
-                    ? `🚚 ₹${remainingForFree} का सामान और जोड़ें और पाएं FREE डिलीवरी!`
-                    : "🎉 बधाई हो! इस ऑर्डर पर FREE डिलीवरी अनलॉक हो गई है!"}
-                </p>
-                <div className="w-full bg-teal-200 h-2 rounded-full mt-2 overflow-hidden">
-                  <div
-                    className="bg-teal-700 h-2 rounded-full transition-all duration-300"
-                    style={{
-                      width: `${Math.min(100, (totalAmount / FREE_DELIVERY_LIMIT) * 100)}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            )}
-
-            
-            {showCategoriesPage && !search && !showCheckout ? (
-              <div className="px-3 md:px-4 pt-4 pb-6 space-y-6">
-                {BLINKIT_SECTIONS.map((sec) => (
-                  <section key={sec.title}>
-                    <h2 className="text-base md:text-lg font-extrabold text-gray-900 mb-3">
-                      {sec.title}
-                    </h2>
-                    <div className="grid grid-cols-4 gap-2.5">
-                      {sec.items.map((cat) => (
-                        <button
-                          key={cat.name}
-                          onClick={() => {
-                            setSelectedCategory(cat.name);
-                            setShowCategoriesPage(false);
-                            window.scrollTo({ top: 0, behavior: "smooth" });
-                          }}
-                          className="flex flex-col items-center text-center group"
-                        >
-                          <div className="w-full aspect-square rounded-2xl bg-[#EDF5FA] border border-[#dcecf5] group-hover:border-teal-500 p-1.5 flex items-center justify-center gap-0.5 overflow-hidden shadow-2xs">
-                            {cat.imgs && cat.imgs.length > 0 ? (
-                              cat.imgs.map((src, i) => (
-                                <img
-                                  key={i}
-                                  src={src}
-                                  alt={cat.name}
-                                  className={cat.imgs.length > 1 ? "w-1/2 h-4/5 object-contain mix-blend-multiply rounded-lg" : "w-4/5 h-4/5 object-contain mix-blend-multiply rounded-lg"}
-                                />
-                              ))
-                            ) : (
-                              <span className="text-2xl">{cat.emoji}</span>
-                            )}
-                          </div>
-                          <span className="text-[11px] font-bold text-gray-800 leading-tight mt-1.5 line-clamp-2">
-                            {cat.name}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </section>
-                ))}
-                <div className="pt-4 pb-2 select-none">
-                  <p className="text-3xl font-black text-gray-300 leading-none">
-                    Alwar&apos;s last<br />minute app ❤️
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <>
-
-            {/* Blinkit-Style Bestsellers 2x2 Collage Grid */}
-            {selectedCategory === "All" && !search && (
-              <HomeBestsellers
-                onSelectCategory={(cat) => {
-                  setSelectedCategory(cat);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              />
-            )}
-            {selectedCategory === "All" && !search && (
-              <HomeCategorySections
-                onSelectCategory={(cat) => {
-                  setSelectedCategory(cat);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              />
-            )}
-
-            {/* Parchi Slip Banner */}
-            <div className="mx-3 md:mx-4 mt-4 p-3.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 rounded-2xl flex items-center justify-between shadow-sm">
-              <div>
-                <p className="font-extrabold text-xs md:text-sm text-teal-950 flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-amber-500" /> पर्ची की फोटो से ऑर्डर करें
-                </p>
-                <p className="text-[11px] text-gray-600">कैमरा या गैलरी से पर्ची भेजें</p>
-              </div>
-              <button
-                onClick={() => setShowCheckout(true)}
-                className="bg-teal-800 hover:bg-teal-900 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
-              >
-                <Camera className="w-3.5 h-3.5" /> पर्ची भेजें
-              </button>
-            </div>
-
-            {/* Grocery & Kitchen Product Grid */}
-            <section className="px-3 md:px-4 mt-5">
-              <div className="flex justify-between items-center mb-3">
-                <h2 className="text-base md:text-lg font-extrabold text-gray-900">
-                  {selectedCategory === "All" ? "Grocery & Kitchen" : selectedCategory}
-                </h2>
-                {selectedCategory !== "All" && (
-                  <button
-                    onClick={() => setSelectedCategory("All")}
-                    className="text-xs font-bold text-teal-800 underline"
-                  >
-                    All देखें
-                  </button>
-                )}
-              </div>
-
-              <div className={SUBCATEGORY_CONFIG[selectedCategory] && !search ? "flex gap-2 items-start" : ""}>
-                {SUBCATEGORY_CONFIG[selectedCategory] && !search && (
-                  <aside className="w-[74px] shrink-0 bg-white rounded-2xl border border-gray-100 py-2 flex flex-col gap-2 sticky top-24 shadow-2xs">
-                    {SUBCATEGORY_CONFIG[selectedCategory].map((sub) => {
-                      const active = selectedSubCat === sub.name;
-                      return (
-                        <button
-                          key={sub.name}
-                          onClick={() => setSelectedSubCat(sub.name)}
-                          className={`relative flex flex-col items-center px-1 py-1.5 text-center transition ${
-                            active ? "bg-teal-50/60" : ""
-                          }`}
-                        >
-                          {active && (
-                            <span className="absolute right-0 top-2 bottom-2 w-1 bg-teal-700 rounded-l-full" />
-                          )}
-                          <div className={`w-12 h-12 rounded-full overflow-hidden flex items-center justify-center border p-1 bg-slate-50 ${
-                            active ? "border-teal-600 ring-2 ring-teal-100" : "border-gray-200"
-                          }`}>
-                            <img src={sub.img} alt={sub.name} className="w-full h-full object-contain" />
-                          </div>
-                          <span className={`text-[10px] leading-tight mt-1 line-clamp-2 ${
-                            active ? "font-black text-teal-900" : "font-semibold text-gray-600"
-                          }`}>
-                            {sub.name}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </aside>
-                )}
-                <div className="flex-1 min-w-0">
-              {fetching ? (
-                <div className={SUBCATEGORY_CONFIG[selectedCategory] && !search ? "flex-1 min-w-0 grid grid-cols-2 gap-2.5" : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"}>
-                  {[...Array(6)].map((_, i) => (
-                    <div
-                      key={i}
-                      className="bg-white rounded-2xl p-3 h-52 animate-pulse border border-gray-100"
-                    />
-                  ))}
-                </div>
-              ) : filteredProducts.length === 0 ? (
-                <div className="text-center py-12 px-4">
-                  <p className="text-gray-500 font-semibold">कोई सामान नहीं मिला।</p>
-                  <button
-                    onClick={() => {
-                      setSearch("");
-                      setSelectedCategory("All");
-                    }}
-                    className="mt-3 text-xs font-bold text-teal-800 underline"
-                  >
-                    View All Items
-                  </button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                  {filteredProducts.map((item) => {
-                    const qty = cart[item.id]?.qty || 0;
-                    const discount =
-                      item.mrp > item.selling_price
-                        ? Math.round(((item.mrp - item.selling_price) / item.mrp) * 100)
-                        : 0;
-
-                    return (
-                      <div
-                        key={item.id}
-                        className="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 flex flex-col justify-between relative hover:shadow-md transition"
-                      >
-                        {discount > 0 && (
-                          <span className="absolute top-2 left-2 bg-amber-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-md z-10">
-                            {discount}% OFF
-                          </span>
-                        )}
-
-                        <div onClick={() => setActiveProduct(item)} className="h-28 w-full bg-white rounded-xl flex items-center justify-center overflow-hidden mb-2 cursor-pointer active:scale-95 transition">
-                          {getProductImage(item) ? (
-                            <img
-                              src={getProductImage(item)}
-                              alt={item.name}
-                              className="h-full w-full object-contain p-1"
-                            />
-                          ) : (
-                            <span className="text-4xl">
-                              {getProductIcon(item.name, item.category)}
-                            </span>
-                          )}
-                        </div>
-
-                        <div>
-                          <p className="text-[11px] text-gray-400 font-semibold">{item.unit}</p>
-                          <h3 className="font-bold text-gray-800 text-xs md:text-sm line-clamp-2 leading-snug mt-0.5">
-                            {item.name}
-                          </h3>
-                        </div>
-
-                        <div className="mt-3 flex items-center justify-between">
-                          <div>
-                            <p className="font-extrabold text-gray-900 text-sm">
-                              ₹{item.selling_price}
-                            </p>
-                            {item.mrp > item.selling_price && (
-                              <p className="text-[11px] text-gray-400 line-through">₹{item.mrp}</p>
-                            )}
-                          </div>
-
-                          {qty === 0 ? (
-                            <button
-                              onClick={() => addToCart(item)}
-                              className="border border-teal-700 bg-teal-50 text-teal-800 px-3.5 py-1 rounded-lg text-xs font-extrabold hover:bg-teal-100"
-                            >
-                              ADD
-                            </button>
-                          ) : (
-                            <div className="flex items-center gap-1.5 bg-teal-800 text-white px-2 py-1 rounded-lg shadow-sm">
-                              <button onClick={() => removeFromCart(item.id)}>
-                                <Minus className="w-3.5 h-3.5" />
-                              </button>
-                              <span className="font-bold text-xs px-0.5">{qty}</span>
-                              <button onClick={() => addToCart(item)}>
-                                <Plus className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-                </div>
-              </div>
-            </section>
-              </>
-            )}
-          </>
-        ) : (
-          /* Checkout Form */
-          <CheckoutView
-            cart={cart}
-            products={products}
-            onAdd={(item) => addToCart(item)}
-            onRemove={(id) => removeFromCart(id)}
-            onBack={() => setShowCheckout(false)}
-            onOpenSearch={() => setShowCheckout(false)}
-            onOpenLocation={() => { setShowCheckout(false); }}
-            onOrderSuccess={() => {
-              setCart({});
-              setShowCheckout(false);
-              setOrderSuccess(true);
-            }}
-            getProductImage={getProductImage}
-            selectedLoc={selectedLoc}
-            userName={typeof userName !== "undefined" ? userName : ""}
-            userPhone={typeof userPhone !== "undefined" ? userPhone : ""}
-          />
-        )}
-      </main>
-
-                    
-
-{/* Sticky Cart Bar */}
-      {totalQty > 0 && !showCheckout && (
-        <div className="fixed bottom-20 left-0 right-0 px-3 z-30">
+          <h1 className="text-xl font-extrabold text-[#111827]">Order Confirmed!</h1>
+          <p className="text-sm text-[#6B7280] mt-1.5">
+            Aapka order mil gaya hai. Bas 12 minutes me aapke ghar pahunch jayega.
+          </p>
           <button
-            onClick={() => setShowCheckout(true)}
-            className="max-w-md mx-auto w-full bg-teal-800 hover:bg-teal-900 text-white px-4 py-2.5 rounded-2xl shadow-lg flex items-center justify-between"
+            type="button"
+            onClick={() => {
+              setOrderSuccess(false);
+              setSelectedCategory("All");
+              setShowCategoriesPage(false);
+            }}
+            className="mt-6 w-full bg-[#0C831F] hover:bg-[#096d19] text-white font-bold text-sm py-3 rounded-xl"
           >
-            <div className="flex items-center gap-2.5 text-left">
-              <ShoppingBag className="w-5 h-5 text-amber-300" />
-              <div>
-                <p className="text-xs font-extrabold">
-                  {totalQty} सामान • ₹{grandTotal}
-                </p>
-                {totalSavings > 0 && (
-                  <p className="text-[10px] text-amber-200">₹{totalSavings} की बचत</p>
-                )}
-              </div>
-            </div>
-            <span className="text-xs font-extrabold bg-amber-400 text-teal-950 px-3 py-1 rounded-xl">
-              कार्ट देखें →
-            </span>
+            Continue Shopping
           </button>
         </div>
-      )}
+      </div>
+    );
+  }
 
-      {/* Blinkit-Style Floating Bottom Pill Navigation */}
-      {!showCheckout && (
-        <nav className="fixed bottom-3 left-0 right-0 px-4 z-30">
-          <div className="max-w-sm mx-auto bg-white/95 backdrop-blur border border-gray-200 rounded-full shadow-xl px-4 py-2 flex justify-around items-center">
+  return (
+    <div className="min-h-screen bg-white text-[#111827] pb-24 md:pb-10">
+      {/* === BLINKIT-GRADE STICKY WHITE HEADER === */}
+      <header className="sticky top-0 z-40 bg-white border-b border-[#EEEEEE]">
+        <div className="max-w-7xl mx-auto px-3 md:px-6 h-auto md:h-[82px] py-2.5 md:py-0 flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5 md:gap-6">
+          {/* Left: Brand + Delivery ETA */}
+          <div className="flex items-center gap-3 md:gap-6 min-w-0">
             <button
+              type="button"
               onClick={() => {
-                setShowCategoriesPage(false);
                 setSelectedCategory("All");
-                window.scrollTo({ top: 0, behavior: "smooth" });
+                setShowCategoriesPage(false);
+                setSearch("");
               }}
-              className={`flex flex-col items-center text-[10px] font-bold ${
-                !showCategoriesPage && selectedCategory === "All" ? "text-teal-800" : "text-gray-500"
-              }`}
+              className="text-2xl md:text-3xl font-black tracking-tight text-[#0B4D3C] shrink-0"
             >
-              <Home className="w-5 h-5 mb-0.5" /> Home
+              zav<span className="text-[#0C831F]">ik</span>
             </button>
-            <button
-              onClick={() => setShowCheckout(true)}
-              className="flex flex-col items-center text-[10px] font-bold text-gray-600 relative"
-            >
-              <ShoppingBag className="w-5 h-5 mb-0.5" />
-              कार्ट {totalQty > 0 ? `(${totalQty})` : ""}
-            </button>
-            <button
-              onClick={() => window.scrollTo({ top: 260, behavior: "smooth" })}
-              className="flex flex-col items-center text-[10px] font-bold text-gray-600"
-            >
-              <LayoutGrid className="w-5 h-5 mb-0.5" /> Categories
-            </button>
-            <button
-              onClick={() => setShowCheckout(true)}
-              className="flex flex-col items-center text-[10px] font-bold text-gray-600"
-            >
-              <FileText className="w-5 h-5 mb-0.5" /> पर्ची
-            </button>
-          </div>
-        </nav>
-      )}
 
-      {/* Blinkit-Style Startup Location Modal */}
-      {showLocationModal && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center">
-          <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="flex justify-between items-center border-b pb-3">
-              <h2 className="font-extrabold text-base text-gray-900">डिलीवरी लोकेशन चुनें</h2>
-              {selectedLoc && (
-                <button
-                  onClick={() => setShowLocationModal(false)}
-                  className="text-xs font-bold text-gray-500"
-                >
-                  बंद करें ✕
-                </button>
-              )}
-            </div>
-
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
-              <input
-                type="text"
-                placeholder="अपना मोहल्ला / कॉलोनी सर्च करें (जैसे Shastri Nagar)..."
-                value={locationSearch}
-                onChange={(e) => searchArea(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-teal-700"
-              />
-            </div>
-
-            {locationResults.length > 0 && (
-              <div className="border rounded-xl divide-y max-h-40 overflow-y-auto">
-                {locationResults.map((place) => (
-                  <button
-                    key={place.place_id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedLoc({
-                        label: place.display_name.split(",").slice(0, 2).join(", "),
-                        lat: Number(place.lat),
-                        lng: Number(place.lon),
-                        mapsUrl: `https://maps.google.com/?q=${place.lat},${place.lon}`,
-                      });
-                      setLocationResults([]);
-                    }}
-                    className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-teal-50"
-                  >
-                    📍 {place.display_name}
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="hidden md:block w-px h-10 bg-[#EEEEEE]" />
 
             <button
               type="button"
-              onClick={detectMyLocation}
-              disabled={locLoading}
-              className="w-full py-2.5 px-4 rounded-xl border border-teal-700 bg-teal-50 text-teal-800 font-bold text-xs flex items-center justify-center gap-2"
+              onClick={() => setShowLocationModal(true)}
+              className="text-left min-w-0"
             >
-              <MapPin className="w-4 h-4" />
-              {locLoading ? "आपकी लोकेशन ढूंढी जा रही है..." : "Use current location (GPS चालू करें)"}
+              <p className="text-[13px] md:text-[16px] font-extrabold text-[#111827] leading-tight">
+                Delivery in 12 minutes
+              </p>
+              <p className="text-[11px] md:text-[12.5px] text-[#4B5563] flex items-center gap-1 truncate max-w-[200px] md:max-w-[260px]">
+                <span className="truncate">{locText}</span>
+                <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+              </p>
+            </button>
+          </div>
+
+          {/* Mobile Profile Icon (top right) */}
+          <button
+            type="button"
+            onClick={() => setShowProfile(true)}
+            className="md:hidden w-9 h-9 rounded-full border border-[#E5E7EB] bg-[#F8FAFC] flex items-center justify-center overflow-hidden shrink-0"
+          >
+            {userPhoto ? (
+              <img src={userPhoto} alt="Profile" className="w-full h-full object-cover" />
+            ) : (
+              <User className="w-4 h-4 text-[#1F2937]" />
+            )}
+          </button>
+
+          {/* Center: Clean Search Bar */}
+          <div className="w-full md:flex-1 md:max-w-2xl relative">
+            <Search className="w-4 h-4 text-[#374151] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                if (e.target.value) setShowCategoriesPage(false);
+              }}
+              placeholder='Search "atta", "milk", "chips", "paneer"...'
+              className="w-full h-10 md:h-11 pl-10 pr-9 rounded-xl bg-[#F8F8F8] border border-[#E8E8E8] text-[13px] text-[#111827] placeholder:text-[#6B7280]"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Right: Desktop Profile + Signature Green Cart Button */}
+          <div className="hidden md:flex items-center gap-5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowProfile(true)}
+              className="text-[15px] font-semibold text-[#363636] hover:text-[#0B4D3C] flex items-center gap-2"
+            >
+              {userPhoto ? (
+                <img src={userPhoto} alt="" className="w-8 h-8 rounded-full object-cover border" />
+              ) : (
+                <User className="w-5 h-5" />
+              )}
+              <span>{userName ? userName.split(" ")[0] : "Account"}</span>
             </button>
 
-            {selectedLoc && (
-              <div className="space-y-3 pt-1">
-                <iframe
-                  title="Location Map"
-                  className="w-full h-44 rounded-2xl border border-gray-200"
-                  src={`https://www.openstreetmap.org/export/embed.html?bbox=${selectedLoc.lng - 0.004},${selectedLoc.lat - 0.004},${selectedLoc.lng + 0.004},${selectedLoc.lat + 0.004}&layer=mapnik&marker=${selectedLoc.lat},${selectedLoc.lng}`}
-                />
-                <div className="bg-slate-50 p-3 rounded-xl border">
-                  <p className="text-[10px] font-bold text-gray-500 uppercase">
-                    Delivering your order to
-                  </p>
-                  <p className="text-xs font-extrabold text-gray-900">{selectedLoc.label}</p>
+            <button
+              type="button"
+              onClick={() => setShowCheckout(true)}
+              className={`h-12 px-4 rounded-lg font-extrabold text-[13.5px] flex items-center gap-2.5 transition ${
+                totalItems > 0
+                  ? "bg-[#0C831F] hover:bg-[#096d19] text-white"
+                  : "bg-[#E5E7EB] text-[#6B7280] hover:bg-[#d1d5db]"
+              }`}
+            >
+              <ShoppingCart className="w-5 h-5" />
+              {totalItems > 0 ? (
+                <div className="text-left leading-tight">
+                  <p className="text-[11px] font-bold">{totalItems} items</p>
+                  <p className="text-[13px] font-extrabold">₹{totalAmount}</p>
                 </div>
+              ) : (
+                <span>My Cart</span>
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* === MAIN CONTENT === */}
+      <main className="max-w-7xl mx-auto px-3 md:px-6">
+        {showCategoriesPage && !search ? (
+          /* All Categories Directory Page */
+          <div className="py-5 space-y-7">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowCategoriesPage(false)}
+                className="p-2 rounded-full hover:bg-gray-100"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <h1 className="text-xl font-extrabold text-[#111827]">All Categories</h1>
+            </div>
+
+            {ALL_CATEGORY_SECTIONS.map((sec) => (
+              <section key={sec.title}>
+                <h2 className="text-lg font-extrabold text-[#111827] mb-3.5">{sec.title}</h2>
+                <div className="grid grid-cols-4 md:grid-cols-8 gap-3">
+                  {sec.items.map((cat) => (
+                    <button
+                      key={cat.name}
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory(cat.name);
+                        setShowCategoriesPage(false);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className="flex flex-col items-center text-center group"
+                    >
+                      <div className="w-full aspect-square rounded-2xl bg-[#EDF4F8] border border-transparent group-hover:border-[#0C831F] p-1.5 flex items-center justify-center overflow-hidden transition">
+                        <img
+                          src={cat.img}
+                          alt={cat.name}
+                          className="w-full h-full object-contain mix-blend-multiply"
+                        />
+                      </div>
+                      <span className="text-[11px] font-bold text-[#1F2937] leading-tight mt-1.5 line-clamp-2">
+                        {cat.name}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : search || selectedCategory !== "All" ? (
+          /* Search Results / Single Category Grid */
+          <section className="py-5">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2 min-w-0">
                 <button
                   type="button"
-                  onClick={confirmLocation}
-                  className="w-full bg-teal-800 hover:bg-teal-900 text-white py-3 rounded-xl font-extrabold text-sm shadow"
+                  onClick={() => {
+                    setSearch("");
+                    setSelectedCategory("All");
+                  }}
+                  className="p-1.5 rounded-full hover:bg-gray-100 shrink-0"
                 >
-                  Confirm Location ▶
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+                <h1 className="text-lg md:text-2xl font-extrabold text-[#111827] truncate">
+                  {search ? `Results for "${search}"` : selectedCategory}
+                </h1>
+                <span className="text-xs font-bold text-[#6B7280] shrink-0">
+                  ({filteredProducts.length})
+                </span>
+              </div>
+            </div>
+
+            {filteredProducts.length === 0 ? (
+              <div className="text-center py-16 bg-[#F8FAFC] rounded-2xl border border-[#EEEEEE]">
+                <p className="text-base font-bold text-[#374151]">No items found</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setSelectedCategory("All");
+                  }}
+                  className="mt-3 text-sm font-extrabold text-[#0C831F] underline"
+                >
+                  View all products
                 </button>
               </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+                {filteredProducts.map((item) => (
+                  <ProductCard
+                    key={item.id}
+                    item={item}
+                    qty={cart[item.id]?.qty || 0}
+                    onAdd={addToCart}
+                    onRemove={removeFromCart}
+                    onOpen={setActiveProduct}
+                  />
+                ))}
+              </div>
             )}
+          </section>
+        ) : (
+          /* === BLINKIT-STYLE HOME PAGE === */
+          <div className="py-4 md:py-5 space-y-6 md:space-y-8">
+            {/* Hero Banner */}
+            <div className="rounded-2xl md:rounded-3xl bg-gradient-to-r from-[#0B4D3C] via-[#106B53] to-[#1D8A5A] px-5 py-6 md:px-10 md:py-10 flex items-center justify-between gap-4 overflow-hidden relative">
+              <div className="max-w-lg z-10">
+                <span className="inline-block bg-[#F6D48A] text-[#0B4D3C] text-[10px] font-black tracking-wider uppercase px-2.5 py-1 rounded-full mb-2.5">
+                  12-minute delivery in Alwar
+                </span>
+                <h1 className="text-2xl md:text-4xl font-black text-white leading-tight">
+                  Daily groceries, delivered in minutes.
+                </h1>
+                <p className="text-xs md:text-base text-emerald-50/90 mt-2">
+                  Fresh vegetables, dairy, atta, snacks & household essentials at honest prices.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowCategoriesPage(true)}
+                  className="mt-4 bg-white text-[#0B4D3C] hover:bg-emerald-50 font-extrabold text-xs md:text-sm px-5 py-2.5 rounded-xl shadow-sm"
+                >
+                  Shop Now
+                </button>
+              </div>
+              <div className="hidden sm:flex items-center gap-3 z-10">
+                <img
+                  src="/categories/veg-fruits.jpg"
+                  alt="Fresh produce"
+                  className="w-28 h-28 md:w-40 md:h-40 rounded-2xl object-contain bg-white p-2 shadow-lg"
+                />
+                <img
+                  src="/products/milk.jpg"
+                  alt="Dairy"
+                  className="hidden md:block w-32 h-32 rounded-2xl object-contain bg-white p-2 shadow-lg translate-y-4"
+                />
+              </div>
+            </div>
+
+            {/* 3 Clean Promo Cards (Desktop & Mobile Horizontal Scroll) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+              {[
+                {
+                  title: "Fresh Dairy & Bread",
+                  sub: "Milk, dahi, paneer & morning essentials",
+                  bg: "bg-[#E8F4FD]",
+                  btn: "text-[#0369A1]",
+                  cat: "Dairy & Bread",
+                  img: "/products/milk.jpg",
+                },
+                {
+                  title: "Atta, Rice & Dal",
+                  sub: "Monthly ration & staples at best rates",
+                  bg: "bg-[#FEF3C7]",
+                  btn: "text-[#B45309]",
+                  cat: "Atta, Rice & Dal",
+                  img: "/products/atta.jpg",
+                },
+                {
+                  title: "Snacks & Cold Drinks",
+                  sub: "Chips, bhujia, chocolates & juices",
+                  bg: "bg-[#ECFDF5]",
+                  btn: "text-[#047857]",
+                  cat: "Snacks & Namkeen",
+                  img: "/products/chips.jpg",
+                },
+              ].map((card) => (
+                <button
+                  key={card.title}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory(card.cat);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className={`${card.bg} rounded-2xl p-4 flex items-center justify-between gap-3 text-left hover:shadow-md transition`}
+                >
+                  <div>
+                    <h3 className="text-base font-extrabold text-[#111827] leading-snug">
+                      {card.title}
+                    </h3>
+                    <p className="text-xs text-[#4B5563] mt-1">{card.sub}</p>
+                    <span className={`inline-block text-xs font-extrabold mt-2.5 ${card.btn}`}>
+                      Order Now →
+                    </span>
+                  </div>
+                  <img
+                    src={card.img}
+                    alt={card.title}
+                    className="w-20 h-20 object-contain rounded-xl bg-white/80 p-1 shrink-0"
+                  />
+                </button>
+              ))}
+            </div>
+
+            {/* Clean Category Icon Grid (Blinkit 8-col desktop / 4-col mobile) */}
+            <section>
+              <div className="flex items-center justify-between mb-3.5">
+                <h2 className="text-lg md:text-2xl font-extrabold text-[#111827]">
+                  Shop by category
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowCategoriesPage(true)}
+                  className="text-xs md:text-sm font-extrabold text-[#0C831F]"
+                >
+                  see all
+                </button>
+              </div>
+              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5 md:gap-4">
+                {QUICK_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.name}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory(cat.name);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="flex flex-col items-center text-center group"
+                  >
+                    <div className="w-full aspect-square rounded-2xl bg-[#EDF4F8] border border-transparent group-hover:border-[#0C831F] p-1.5 flex items-center justify-center overflow-hidden transition">
+                      <img
+                        src={cat.img}
+                        alt={cat.name}
+                        className="w-full h-full object-contain mix-blend-multiply"
+                      />
+                    </div>
+                    <span className="text-[10.5px] md:text-[12px] font-bold text-[#1F2937] leading-tight mt-1.5 line-clamp-2">
+                      {cat.name}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Horizontal Category Product Carousels */}
+            {fetching ? (
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                {[...Array(6)].map((_, i) => (
+                  <div key={i} className="h-56 rounded-xl bg-gray-100 animate-pulse" />
+                ))}
+              </div>
+            ) : (
+              categoryRows.map(([catName, items]) => (
+                <section key={catName}>
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="text-lg md:text-[22px] font-extrabold text-[#111827]">
+                      {catName}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory(catName);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className="text-xs md:text-sm font-extrabold text-[#0C831F] hover:underline"
+                    >
+                      see all
+                    </button>
+                  </div>
+                  <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
+                    {items.slice(0, 10).map((item) => (
+                      <div key={item.id} className="w-[162px] sm:w-[178px] md:w-[190px] shrink-0">
+                        <ProductCard
+                          item={item}
+                          qty={cart[item.id]?.qty || 0}
+                          onAdd={addToCart}
+                          onRemove={removeFromCart}
+                          onOpen={setActiveProduct}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))
+            )}
+          </div>
+        )}
+      </main>
+
+      {/* === CLEAN DESKTOP FOOTER === */}
+      <footer className="hidden md:block border-t border-[#EEEEEE] bg-[#F9FAFB] mt-12">
+        <div className="max-w-7xl mx-auto px-6 py-10 grid grid-cols-4 gap-8 text-sm">
+          <div>
+            <p className="text-2xl font-black text-[#0B4D3C]">
+              zav<span className="text-[#0C831F]">ik</span>
+            </p>
+            <p className="text-xs text-[#6B7280] mt-2 leading-relaxed">
+              मिनटों में राशन, घर आंगन. Fast doorstep grocery delivery in Alwar, Rajasthan.
+            </p>
+          </div>
+          <div>
+            <h4 className="font-extrabold text-[#111827] mb-2.5">Top Categories</h4>
+            <ul className="space-y-1.5 text-xs text-[#4B5563]">
+              {["Vegetables & Fruits", "Dairy & Bread", "Atta, Rice & Dal", "Oil, Ghee & Masala"].map((c) => (
+                <li key={c}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory(c);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="hover:text-[#0C831F]"
+                  >
+                    {c}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-extrabold text-[#111827] mb-2.5">More Categories</h4>
+            <ul className="space-y-1.5 text-xs text-[#4B5563]">
+              {["Snacks & Namkeen", "Drinks & Juices", "Tea, Coffee & Breakfast", "Cleaners & Household"].map((c) => (
+                <li key={c}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory(c);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="hover:text-[#0C831F]"
+                  >
+                    {c}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-extrabold text-[#111827] mb-2.5">Quick Links</h4>
+            <ul className="space-y-1.5 text-xs text-[#4B5563]">
+              <li><button type="button" onClick={() => setShowCategoriesPage(true)} className="hover:text-[#0C831F]">All Categories</button></li>
+              <li><button type="button" onClick={() => setShowCheckout(true)} className="hover:text-[#0C831F]">My Cart</button></li>
+              <li><button type="button" onClick={() => setShowProfile(true)} className="hover:text-[#0C831F]">My Account & Orders</button></li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-[#EEEEEE] py-4 text-center text-xs text-[#6B7280]">
+          © 2026 Zavik • Built for Alwar
+        </div>
+      </footer>
+
+      {/* === MOBILE FLOATING VIEW CART PILL === */}
+      {totalItems > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowCheckout(true)}
+          className="md:hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-40 bg-[#0C831F] text-white rounded-full pl-3 pr-4 py-2 shadow-xl flex items-center gap-3 active:scale-95 transition"
+        >
+          <div className="flex -space-x-2">
+            {cartItems.slice(0, 3).map((ci) => {
+              const src = getProductImage(ci);
+              return (
+                <div key={ci.id} className="w-7 h-7 rounded-full bg-white border border-emerald-200 overflow-hidden flex items-center justify-center">
+                  {src ? <img src={src} alt="" className="w-full h-full object-contain p-0.5" /> : <span className="text-[10px]">📦</span>}
+                </div>
+              );
+            })}
+          </div>
+          <div className="text-left leading-tight">
+            <p className="text-xs font-extrabold">View cart</p>
+            <p className="text-[10px] opacity-90">{totalItems} items • ₹{totalAmount}</p>
+          </div>
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      )}
+
+      {/* === MOBILE BOTTOM NAV BAR === */}
+      <nav className="md:hidden fixed bottom-2 left-3 right-3 z-40 bg-white/95 backdrop-blur border border-[#E5E7EB] rounded-full shadow-lg px-2 py-1.5 flex items-center justify-around">
+        {[
+          {
+            label: "Home",
+            Icon: Home,
+            active: !showCategoriesPage && selectedCategory === "All",
+            onClick: () => {
+              setShowCategoriesPage(false);
+              setSelectedCategory("All");
+              setSearch("");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            },
+          },
+          {
+            label: "Categories",
+            Icon: LayoutGrid,
+            active: showCategoriesPage,
+            onClick: () => {
+              setShowCategoriesPage(true);
+              setSearch("");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            },
+          },
+          {
+            label: "Cart",
+            Icon: ShoppingCart,
+            active: false,
+            onClick: () => setShowCheckout(true),
+          },
+          {
+            label: "Account",
+            Icon: User,
+            active: false,
+            onClick: () => setShowProfile(true),
+          },
+        ].map(({ label, Icon, active, onClick }) => (
+          <button
+            key={label}
+            type="button"
+            onClick={onClick}
+            className={`flex flex-col items-center justify-center px-3 py-1 rounded-full transition ${
+              active ? "text-[#0B4D3C] bg-[#EDF5F1] font-extrabold" : "text-[#6B7280] font-semibold"
+            }`}
+          >
+            <Icon className="w-5 h-5" />
+            <span className="text-[10px] mt-0.5">{label}</span>
+          </button>
+        ))}
+      </nav>
+
+      {/* === LOCATION MODAL === */}
+      {showLocationModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 flex items-end md:items-center justify-center p-0 md:p-4"
+          onClick={() => setShowLocationModal(false)}
+        >
+          <div
+            className="bg-white w-full max-w-md rounded-t-3xl md:rounded-2xl p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-[#111827]">Change Location</h3>
+              <button type="button" onClick={() => setShowLocationModal(false)}>
+                <X className="w-5 h-5 text-[#6B7280]" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={detectGPS}
+              className="w-full py-2.5 px-4 rounded-xl bg-[#0C831F] text-white text-xs font-extrabold flex items-center justify-center gap-2"
+            >
+              <Navigation className="w-4 h-4" /> Detect my location
+            </button>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Type your area / street..."
+                value={customAddr}
+                onChange={(e) => setCustomAddr(e.target.value)}
+                className="flex-1 border border-[#E5E7EB] rounded-xl px-3 py-2 text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => customAddr.trim() && saveLocation(customAddr.trim())}
+                className="px-4 rounded-xl bg-[#0B4D3C] text-white text-xs font-extrabold"
+              >
+                Save
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold text-[#6B7280] uppercase">Popular Areas</p>
+              <div className="flex flex-wrap gap-2">
+                {QUICK_LOCATIONS.map((loc) => (
+                  <button
+                    key={loc}
+                    type="button"
+                    onClick={() => saveLocation(loc)}
+                    className="px-3 py-1.5 rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#374151] hover:border-[#0C831F] hover:text-[#0C831F] flex items-center gap-1"
+                  >
+                    <MapPin className="w-3 h-3" /> {loc}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}
-    
+
+      {/* === MULTI-IMAGE PRODUCT GALLERY MODAL === */}
       <ProductGalleryModal
         item={activeProduct}
         images={activeProduct ? getProductImages(activeProduct) : []}
         qty={activeProduct ? cart[activeProduct.id]?.qty || 0 : 0}
         onClose={() => setActiveProduct(null)}
-        onAdd={(it) => addToCart(it)}
-        onRemove={(id) => removeFromCart(id)}
+        onAdd={addToCart}
+        onRemove={removeFromCart}
       />
     </div>
   );
