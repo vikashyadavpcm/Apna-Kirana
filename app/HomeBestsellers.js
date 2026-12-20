@@ -4,7 +4,7 @@ const BESTSELLER_CARDS = [
   {
     name: "Dairy & Bread",
     more: "+22 more",
-    cat: "डेयरी",
+    cat: "Dairy & Bread",
     imgs: [
       "/products/milk.jpg",
       "/products/butter.jpg",
@@ -15,7 +15,7 @@ const BESTSELLER_CARDS = [
   {
     name: "Chips & Namkeen",
     more: "+48 more",
-    cat: "बिस्कुट और स्नैक्स",
+    cat: "Snacks & Namkeen",
     imgs: [
       "/products/chips.jpg",
       "/products/bhujia.jpg",
@@ -26,7 +26,7 @@ const BESTSELLER_CARDS = [
   {
     name: "Vegetables & Fruits",
     more: "+36 more",
-    cat: "सब्जी और फल",
+    cat: "Vegetables & Fruits",
     imgs: [
       "/categories/veg-fruits.jpg",
       "/categories/dry-fruits.jpg",
@@ -37,7 +37,7 @@ const BESTSELLER_CARDS = [
   {
     name: "Drinks & Juices",
     more: "+42 more",
-    cat: "कोल्ड ड्रिंक्स और जूस",
+    cat: "Drinks & Juices",
     imgs: [
       "/categories/drinks-juices.jpg",
       "/products/tea.jpg",
@@ -48,7 +48,7 @@ const BESTSELLER_CARDS = [
   {
     name: "Bakery & Biscuits",
     more: "+30 more",
-    cat: "बिस्कुट और स्नैक्स",
+    cat: "Snacks & Namkeen",
     imgs: [
       "/products/biscuits.jpg",
       "/categories/sweets-chocolates.jpg",
@@ -59,7 +59,7 @@ const BESTSELLER_CARDS = [
   {
     name: "Oil, Ghee & Masala",
     more: "+54 more",
-    cat: "तेल और घी",
+    cat: "Oil, Ghee & Masala",
     imgs: [
       "/products/mustard-oil.jpg",
       "/products/soybean-oil.jpg",

@@ -26,17 +26,17 @@ import {
 } from "lucide-react";
 
 const CATEGORY_ICONS = {
-  "सभी": "🛒",
-  "राशन": "🌾",
-  "आटा और चावल": "🌾",
-  "दालें": "🥣",
-  "तेल और घी": "🫗",
-  "मसाले": "🌶️",
-  "डेयरी": "🥛",
-  "चाय और नाश्ता": "☕",
-  "सफाई और साबुन": "🧼",
-  "बिस्कुट और स्नैक्स": "🍪",
-  "पूजा सामग्री": "🪔",
+  "All": "🛒",
+  "Atta, Rice & Dal": "🌾",
+  "Atta, Rice & Dal": "🌾",
+  "Atta, Rice & Dal": "🥣",
+  "Oil, Ghee & Masala": "🫗",
+  "Oil, Ghee & Masala": "🌶️",
+  "Dairy & Bread": "🥛",
+  "Tea, Coffee & Breakfast": "☕",
+  "Cleaners & Household": "🧼",
+  "Snacks & Namkeen": "🍪",
+  "Spiritual Needs": "🪔",
 };
 
 function getProductImages(item) {
@@ -119,7 +119,7 @@ export default function ZavikGroceryStore() {
   const [cart, setCart] = useState({});
   const [activeProduct, setActiveProduct] = useState(null);
   const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("सभी");
+  const [selectedCategory, setSelectedCategory] = useState("All");
   const [showCategoriesPage, setShowCategoriesPage] = useState(false);
   const [selectedSubCat, setSelectedSubCat] = useState("All");
 
@@ -331,7 +331,7 @@ export default function ZavikGroceryStore() {
   async function handleOrder(e) {
     e.preventDefault();
     if (cartItems.length === 0 && !parchiFile) {
-      alert("कृपया कार्ट में सामान जोड़ें या राशन की पर्ची अपलोड करें!");
+      alert("कृपया कार्ट में सामान जोड़ें या Atta, Rice & Dal की पर्ची अपलोड करें!");
       return;
     }
     if (!/^\d{10}$/.test(phone.trim())) {
@@ -381,10 +381,10 @@ export default function ZavikGroceryStore() {
     }
   }
 
-  const categories = ["सभी", ...new Set(products.map((p) => p.category).filter(Boolean))];
+  const categories = ["All", ...new Set(products.map((p) => p.category).filter(Boolean))];
 
   const bestsellerCategories = categories
-    .filter((c) => c !== "सभी")
+    .filter((c) => c !== "All")
     .slice(0, 6)
     .map((cat) => {
       const itemsInCat = products.filter((p) => p.category === cat);
@@ -400,38 +400,38 @@ export default function ZavikGroceryStore() {
   {
     title: "Grocery & Kitchen",
     items: [
-      { name: "Vegetables & Fruits", imgs: ["/categories/veg-fruits.jpg"], cats: ["सब्जी और फल", "ताज़ा फल"] },
-      { name: "Atta, Rice & Dal", imgs: ["/products/atta.jpg", "/products/toor-dal.jpg"], cats: ["आटा और चावल", "दालें", "राशन"] },
-      { name: "Oil, Ghee & Masala", imgs: ["/products/mustard-oil.jpg", "/products/mirch.jpg"], cats: ["तेल और घी", "मसाले"] },
-      { name: "Dairy & Bread", imgs: ["/products/milk.jpg", "/products/butter.jpg"], cats: ["डेयरी"] },
-      { name: "Bakery & Biscuits", imgs: ["/products/biscuits.jpg"], cats: ["बिस्कुट और स्नैक्स", "बेकरी"] },
-      { name: "Dry Fruits & Cereals", imgs: ["/categories/dry-fruits.jpg"], cats: ["ड्राई फ्रूट्स"] },
-      { name: "Kitchen & Appliances", imgs: ["/categories/kitchenware.jpg"], cats: ["किचन और बर्तन"] },
+      { name: "Vegetables & Fruits", imgs: ["/categories/veg-fruits.jpg"], cats: ["Vegetables & Fruits", "Vegetables & Fruits"] },
+      { name: "Atta, Rice & Dal", imgs: ["/products/atta.jpg", "/products/toor-dal.jpg"], cats: ["Atta, Rice & Dal", "Atta, Rice & Dal", "Atta, Rice & Dal"] },
+      { name: "Oil, Ghee & Masala", imgs: ["/products/mustard-oil.jpg", "/products/mirch.jpg"], cats: ["Oil, Ghee & Masala", "Oil, Ghee & Masala"] },
+      { name: "Dairy & Bread", imgs: ["/products/milk.jpg", "/products/butter.jpg"], cats: ["Dairy & Bread"] },
+      { name: "Bakery & Biscuits", imgs: ["/products/biscuits.jpg"], cats: ["Snacks & Namkeen", "बेकरी"] },
+      { name: "Dry Fruits & Cereals", imgs: ["/categories/dry-fruits.jpg"], cats: ["Dry Fruits & Cereals"] },
+      { name: "Kitchen & Appliances", imgs: ["/categories/kitchenware.jpg"], cats: ["Kitchen & Appliances"] },
       { name: "Kids Corner", imgs: ["/categories/kids-corner.jpg"], cats: ["किड्स कॉर्नर"] },
     ],
   },
   {
     title: "Snacks & Drinks",
     items: [
-      { name: "Chips & Namkeen", imgs: ["/products/chips.jpg", "/products/bhujia.jpg"], cats: ["बिस्कुट और स्नैक्स"] },
-      { name: "Sweets & Chocolates", imgs: ["/categories/sweets-chocolates.jpg"], cats: ["मिठाई और चॉकलेट"] },
-      { name: "Drinks & Juices", imgs: ["/categories/drinks-juices.jpg"], cats: ["कोल्ड ड्रिंक्स और जूस"] },
-      { name: "Tea, Coffee & Milk Drinks", imgs: ["/products/tea.jpg", "/products/coffee.jpg"], cats: ["चाय और नाश्ता"] },
-      { name: "Instant Food", imgs: ["/products/noodles.jpg"], cats: ["चाय और नाश्ता", "इंस्टेंट फूड"] },
-      { name: "Sauces & Spreads", imgs: ["/categories/sauces-spreads.jpg"], cats: ["सॉस और जैम"] },
+      { name: "Chips & Namkeen", imgs: ["/products/chips.jpg", "/products/bhujia.jpg"], cats: ["Snacks & Namkeen"] },
+      { name: "Sweets & Chocolates", imgs: ["/categories/sweets-chocolates.jpg"], cats: ["Sweets & Chocolates"] },
+      { name: "Drinks & Juices", imgs: ["/categories/drinks-juices.jpg"], cats: ["Drinks & Juices"] },
+      { name: "Tea, Coffee & Milk Drinks", imgs: ["/products/tea.jpg", "/products/coffee.jpg"], cats: ["Tea, Coffee & Breakfast"] },
+      { name: "Instant Food", imgs: ["/products/noodles.jpg"], cats: ["Tea, Coffee & Breakfast", "इंस्टेंट फूड"] },
+      { name: "Sauces & Spreads", imgs: ["/categories/sauces-spreads.jpg"], cats: ["Sauces & Spreads"] },
       { name: "Paan Wala", imgs: ["/categories/paan-corner.jpg"], cats: ["पान कॉर्नर"] },
-      { name: "Ice Creams", imgs: ["/categories/ice-creams.jpg"], cats: ["आइसक्रीम"] },
+      { name: "Ice Creams", imgs: ["/categories/ice-creams.jpg"], cats: ["Ice Creams"] },
     ],
   },
   {
     title: "Beauty & Personal Care",
     items: [
-      { name: "Bath & Body Wash", imgs: ["/products/soap.jpg"], cats: ["सफाई और साबुन", "पर्सनल केयर"] },
+      { name: "Bath & Body Wash", imgs: ["/products/soap.jpg"], cats: ["Cleaners & Household", "Bath & Body"] },
       { name: "Hair", imgs: ["/categories/hair-care.jpg"], cats: ["हेयर केयर"] },
       { name: "Skin & Face Care", imgs: ["/categories/skin-face.jpg"], cats: ["स्किन केयर"] },
       { name: "Beauty & Cosmetics", imgs: ["/categories/beauty-cosmetics.jpg"], cats: ["ब्यूटी"] },
       { name: "Feminine & Hygiene", imgs: ["/categories/feminine-hygiene.jpg"], cats: ["हाइजीन"] },
-      { name: "Baby Care", imgs: ["/categories/baby-care.jpg"], cats: ["बेबी केयर"] },
+      { name: "Baby Care", imgs: ["/categories/baby-care.jpg"], cats: ["Baby Care"] },
       { name: "Health & Pharma", imgs: ["/categories/health-pharma.jpg"], cats: ["हेल्थ और फार्मा"] },
       { name: "Sexual Wellness", imgs: ["/categories/sexual-wellness.jpg"], cats: ["सेक्शुअल वेलनेस"] },
     ],
@@ -440,11 +440,11 @@ export default function ZavikGroceryStore() {
     title: "Household Essentials",
     items: [
       { name: "Home & Lifestyle", imgs: ["/categories/home-lifestyle.jpg"], cats: ["होम और लाइफस्टाइल"] },
-      { name: "Cleaners & Repellents", imgs: ["/products/detergent.jpg", "/products/dishwash.jpg"], cats: ["सफाई और साबुन"] },
-      { name: "Electronics", imgs: ["/categories/electronics.jpg"], cats: ["इलेक्ट्रॉनिक्स"] },
-      { name: "Stationery & Toys", imgs: ["/categories/stationery-toys.jpg"], cats: ["स्टेशनरी और गेम्स", "खिलौने"] },
-      { name: "Spiritual Needs", imgs: ["/products/agarbatti.jpg", "/products/kapoor.jpg"], cats: ["पूजा सामग्री"] },
-      { name: "Pet Store", imgs: ["/categories/pet-store.jpg"], cats: ["पेट केयर"] },
+      { name: "Cleaners & Repellents", imgs: ["/products/detergent.jpg", "/products/dishwash.jpg"], cats: ["Cleaners & Household"] },
+      { name: "Electronics", imgs: ["/categories/electronics.jpg"], cats: ["Electronics"] },
+      { name: "Stationery & Toys", imgs: ["/categories/stationery-toys.jpg"], cats: ["Stationery & Toys", "खिलौने"] },
+      { name: "Spiritual Needs", imgs: ["/products/agarbatti.jpg", "/products/kapoor.jpg"], cats: ["Spiritual Needs"] },
+      { name: "Pet Store", imgs: ["/categories/pet-store.jpg"], cats: ["Pet Store"] },
       { name: "Pharma Store", imgs: ["/categories/health-pharma.jpg"], cats: ["हेल्थ और फार्मा"] },
       { name: "Photo Print & Photo Copy", imgs: ["/categories/photo-print.jpg"], cats: ["प्रिंट और फोटोकॉपी"] },
     ],
@@ -452,13 +452,13 @@ export default function ZavikGroceryStore() {
 ];
 
   function matchesBlinkitCategory(p, sel) {
-    if (sel === "सभी") return true;
+    if (sel === "All") return true;
     if (p.category === sel) return true;
     const n = (p.name || "").toLowerCase();
     const c = (p.category || "").toLowerCase();
-    if (sel === "Atta, Rice & Dal") return c.includes("आटा") || c.includes("दाल") || c.includes("राशन");
-    if (sel === "Oil, Ghee & Masala") return c.includes("तेल") || c.includes("मसाले");
-    if (sel === "Dairy, Bread & Eggs") return c.includes("डेयरी");
+    if (sel === "Atta, Rice & Dal") return c.includes("आटा") || c.includes("दाल") || c.includes("Atta, Rice & Dal");
+    if (sel === "Oil, Ghee & Masala") return c.includes("तेल") || c.includes("Oil, Ghee & Masala");
+    if (sel === "Dairy, Bread & Eggs") return c.includes("Dairy & Bread");
     if (sel === "Bakery & Biscuits") return n.includes("बिस्कुट") || n.includes("पार्ले") || n.includes("biscuit");
     if (sel === "Chips & Namkeen") return n.includes("चिप्स") || n.includes("भुजिया") || n.includes("लेज़") || n.includes("chips");
     if (sel === "Tea, Coffee & Milk Drinks") return n.includes("चाय") || n.includes("कॉफी") || n.includes("चीनी") || n.includes("tea") || n.includes("coffee") || n.includes("sugar");
@@ -574,7 +574,7 @@ export default function ZavikGroceryStore() {
           <CheckCircle className="w-16 h-16 text-teal-700 mx-auto mb-4" />
           <h1 className="text-2xl font-extrabold text-gray-900">ऑर्डर कन्फर्म हो गया!</h1>
           <p className="text-sm text-gray-600 mt-2">
-            Zavik टीम आपका राशन पैक कर रही है। मिनटों में आपके घर आंगन तक डिलीवरी होगी।
+            Zavik टीम आपका Atta, Rice & Dal पैक कर रही है। मिनटों में आपके घर आंगन तक डिलीवरी होगी।
           </p>
           <button
             onClick={() => {
@@ -630,7 +630,7 @@ export default function ZavikGroceryStore() {
               />
               <div>
                 <p className="text-[11px] font-bold text-teal-100 tracking-wide">
-                  Zavik • मिनटों में राशन, घर आंगन
+                  Zavik • मिनटों में Atta, Rice & Dal, घर आंगन
                 </p>
                 <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white leading-tight">
                   20 minutes
@@ -704,7 +704,7 @@ export default function ZavikGroceryStore() {
         </div>
 
         {/* Welcome Strip */}
-        {!showCheckout && selectedCategory === "सभी" && !search && (
+        {!showCheckout && selectedCategory === "All" && !search && (
           <div className="bg-teal-950/35 py-2.5 px-4 text-center rounded-b-3xl">
             <p className="text-sm font-black tracking-widest text-amber-300">
               ✦ WELCOME TO ZAVIK ✦
@@ -789,7 +789,7 @@ export default function ZavikGroceryStore() {
               <>
 
             {/* Blinkit-Style Bestsellers 2x2 Collage Grid */}
-            {selectedCategory === "सभी" && !search && (
+            {selectedCategory === "All" && !search && (
               <HomeBestsellers
                 onSelectCategory={(cat) => {
                   setSelectedCategory(cat);
@@ -797,7 +797,7 @@ export default function ZavikGroceryStore() {
                 }}
               />
             )}
-            {selectedCategory === "सभी" && !search && (
+            {selectedCategory === "All" && !search && (
               <HomeCategorySections
                 onSelectCategory={(cat) => {
                   setSelectedCategory(cat);
@@ -826,14 +826,14 @@ export default function ZavikGroceryStore() {
             <section className="px-3 md:px-4 mt-5">
               <div className="flex justify-between items-center mb-3">
                 <h2 className="text-base md:text-lg font-extrabold text-gray-900">
-                  {selectedCategory === "सभी" ? "Grocery & Kitchen" : selectedCategory}
+                  {selectedCategory === "All" ? "Grocery & Kitchen" : selectedCategory}
                 </h2>
-                {selectedCategory !== "सभी" && (
+                {selectedCategory !== "All" && (
                   <button
-                    onClick={() => setSelectedCategory("सभी")}
+                    onClick={() => setSelectedCategory("All")}
                     className="text-xs font-bold text-teal-800 underline"
                   >
-                    सभी देखें
+                    All देखें
                   </button>
                 )}
               </div>
@@ -885,11 +885,11 @@ export default function ZavikGroceryStore() {
                   <button
                     onClick={() => {
                       setSearch("");
-                      setSelectedCategory("सभी");
+                      setSelectedCategory("All");
                     }}
                     className="mt-3 text-xs font-bold text-teal-800 underline"
                   >
-                    सभी सामान देखें
+                    View All Items
                   </button>
                 </div>
               ) : (
@@ -1030,11 +1030,11 @@ export default function ZavikGroceryStore() {
             <button
               onClick={() => {
                 setShowCategoriesPage(false);
-                setSelectedCategory("सभी");
+                setSelectedCategory("All");
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
               className={`flex flex-col items-center text-[10px] font-bold ${
-                !showCategoriesPage && selectedCategory === "सभी" ? "text-teal-800" : "text-gray-500"
+                !showCategoriesPage && selectedCategory === "All" ? "text-teal-800" : "text-gray-500"
               }`}
             >
               <Home className="w-5 h-5 mb-0.5" /> Home

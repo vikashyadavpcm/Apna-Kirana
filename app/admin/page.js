@@ -432,7 +432,7 @@ export default function AdminPage() {
                       : "bg-white border text-gray-600"
                   }`}
                 >
-                  {st === "All" ? "सभी" : st}
+                  {st === "All" ? "All" : st}
                 </button>
               ))}
             </div>
@@ -445,7 +445,7 @@ export default function AdminPage() {
             filteredOrders.map((order) => {
               const cleanPhone = (order.phone || "").replace(/\D/g, "").slice(-10);
               const waText = encodeURIComponent(
-                `नमस्ते ${order.customer_name || ""}, आपका Zavik राशन ऑर्डर #${order.id} (₹${order.total_amount}) कन्फर्म हो गया है।`
+                `नमस्ते ${order.customer_name || ""}, आपका Zavik Atta, Rice & Dal ऑर्डर #${order.id} (₹${order.total_amount}) कन्फर्म हो गया है।`
               );
               const rawAddress = order.address || "";
               const gpsMatch = rawAddress.match(/https:\/\/maps\.google\.com\/\?q=[^\s\]]+/);
@@ -609,7 +609,7 @@ export default function AdminPage() {
               />
               <input
                 required
-                placeholder="कैटेगरी (जैसे: आटा और चावल)"
+                placeholder="कैटेगरी (जैसे: Atta, Rice & Dal)"
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value)}
                 className="border p-2 rounded-lg text-xs"
