@@ -1,49 +1,86 @@
-"use client";
-import { useState, useEffect, useRef } from "react";
+﻿"use client";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   RefreshCw,
   LogOut,
-  ClipboardList,
   Package,
+  ClipboardList,
+  Search,
+  MapPin,
   Phone,
   MessageCircle,
-  MapPin,
-  FileText,
-  Search,
-  Plus,
+  Camera,
+  Pencil,
   Trash2,
-  Clock,
-  Upload,
+  Plus,
+  X,
+  FileText,
+  Check,
 } from "lucide-react";
+
+const ENGLISH_CATEGORIES = [
+  "Vegetables & Fruits",
+  "Dairy & Bread",
+  "Atta, Rice & Dal",
+  "Oil, Ghee & Masala",
+  "Dry Fruits & Cereals",
+  "Snacks & Namkeen",
+  "Drinks & Juices",
+  "Tea, Coffee & Breakfast",
+  "Sauces & Spreads",
+  "Sweets & Chocolates",
+  "Ice Creams",
+  "Bath & Body",
+  "Hair",
+  "Skin & Face Care",
+  "Baby Care",
+  "Cleaners & Household",
+  "Spiritual Needs",
+  "Pet Store",
+  "Electronics",
+  "Stationery & Toys",
+  "Kitchen & Appliances",
+  "Kids Corner",
+  "Paan Wala",
+  "Photo Print & Copy",
+];
+
+const ORDER_STATUSES = [
+  "Pending",
+  "Confirmed",
+  "Out for Delivery",
+  "Delivered",
+  "Cancelled",
+];
 
 export default function AdminPage() {
   const [session, setSession] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loginErr, setLoginErr] = useState("");
+
   const [tab, setTab] = useState("orders");
   const [refreshing, setRefreshing] = useState(false);
 
   const [orders, setOrders] = useState([]);
-  const [products, setProducts] = useState([]);
   const [orderFilter, setOrderFilter] = useState("All");
   const [orderSearch, setOrderSearch] = useState("");
-  const [prodSearch, setProdSearch] = useState("");
 
-  // Add Product States
-  const [newName, setNewName] = useState("");
-  const [newImageFile, setNewImageFile] = useState(null);
-  const [newImagePreview, setNewImagePreview] = useState("");
-  const [uploadingId, setUploadingId] = useState(null);
+  const [products, setProducts] = useState([]);
   const [productSearch, setProductSearch] = useState("");
-  const [editItem, setEditItem] = useState(null);
-  const [newCategory, setNewCategory] = useState("Atta & Rice");
+  const [uploadingId, setUploadingId] = useState(null);
+
+  const [newName, setNewName] = useState("");
+  const [newCategory, setNewCategory] = useState("Atta, Rice & Dal");
   const [newUnit, setNewUnit] = useState("1 kg");
   const [newMrp, setNewMrp] = useState("");
   const [newPrice, setNewPrice] = useState("");
   const [newImageUrl, setNewImageUrl] = useState("");
-  const [uploadingImg, setUploadingImg] = useState(false);
+  const [newImageFiles, setNewImageFiles] = useState([]);
 
+  const [editItem, setEditItem] = useState(null);
   const prevOrderCount = useRef(null);
 
   function playNewOrderSound() {
@@ -55,38 +92,35 @@ export default function AdminPage() {
         osc.frequency.value = freq;
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + i * 0.18);
-        osc.stop(ctx.currentTime + i * 0.18 + 0.15);
+        osc.start(ctx.currentTime + i * 0.16);
+        osc.stop(ctx.currentTime + i * 0.16 + 0.14);
       });
     } catch {}
   }
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (session) loadData();
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data?.session || null);
+      setAuthLoading(false);
     });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, sess) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((_ev, sess) => {
       setSession(sess);
-      if (sess) loadData();
     });
-
-    return () => listener.subscription.unsubscribe();
+    return () => listener?.subscription?.unsubscribe();
   }, []);
 
   useEffect(() => {
     if (!session) return;
-    const interval = setInterval(() => {
-      loadData();
-    }, 15000);
-    return () => clearInterval(interval);
+    loadData();
+    const timer = setInterval(loadData, 15000);
+    return () => clearInterval(timer);
   }, [session]);
 
   async function handleLogin(e) {
     e.preventDefault();
+    setLoginErr("");
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) alert("लॉगिन फेल: " + error.message);
+    if (error) setLoginErr(error.message);
   }
 
   async function handleLogout() {
@@ -96,45 +130,22 @@ export default function AdminPage() {
 
   async function loadData() {
     setRefreshing(true);
-    const { data: ord } = await supabase
-      .from("orders")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (ord) {
-      if (prevOrderCount.current !== null && ord.length > prevOrderCount.current) {
-        playNewOrderSound();
+    try {
+      const [{ data: ordData }, { data: prodData }] = await Promise.all([
+        supabase.from("orders").select("*").order("created_at", { ascending: false }),
+        supabase.from("products").select("*").order("created_at", { ascending: false }),
+      ]);
+      if (ordData) {
+        if (prevOrderCount.current !== null && ordData.length > prevOrderCount.current) {
+          playNewOrderSound();
+        }
+        prevOrderCount.current = ordData.length;
+        setOrders(ordData);
       }
-      prevOrderCount.current = ord.length;
-      setOrders(ord);
+      if (prodData) setProducts(prodData);
+    } finally {
+      setRefreshing(false);
     }
-
-    const { data: prod } = await supabase
-      .from("products")
-      .select("*")
-      .order("id", { ascending: false });
-    if (prod) setProducts(prod);
-    setRefreshing(false);
-  }
-
-  async function updateOrderStatus(id, status) {
-    await supabase.from("orders").update({ status }).eq("id", id);
-    loadData();
-  }
-
-  async function handleProductImageUpload(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingImg(true);
-    const fileName = `prod_${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
-    const { error } = await supabase.storage.from("parchi").upload(fileName, file);
-    if (error) {
-      alert("फोटो अपलोड में दिक्कत: " + error.message);
-      setUploadingImg(false);
-      return;
-    }
-    const { data } = supabase.storage.from("parchi").getPublicUrl(fileName);
-    setNewImageUrl(data.publicUrl);
-    setUploadingImg(false);
   }
 
   async function compressAndUploadImage(file) {
@@ -165,30 +176,70 @@ export default function AdminPage() {
     return data.publicUrl;
   }
 
+  async function addProduct(e) {
+    e.preventDefault();
+    setUploadingId("new");
+    try {
+      const uploaded = [];
+      for (const f of newImageFiles) {
+        uploaded.push(await compressAndUploadImage(f));
+      }
+      const fallbackUrl = newImageUrl.trim();
+      const images = uploaded.length > 0 ? uploaded : fallbackUrl ? [fallbackUrl] : [];
+
+      const { error } = await supabase.from("products").insert([
+        {
+          name: newName.trim(),
+          category: newCategory.trim(),
+          unit: newUnit.trim(),
+          mrp: Number(newMrp),
+          selling_price: Number(newPrice),
+          image_url: images[0] || null,
+          images,
+          in_stock: true,
+        },
+      ]);
+      if (error) throw error;
+
+      setNewName("");
+      setNewMrp("");
+      setNewPrice("");
+      setNewImageUrl("");
+      setNewImageFiles([]);
+      await loadData();
+      alert("Product added successfully!");
+    } catch (err) {
+      alert("Error: " + (err.message || err));
+    } finally {
+      setUploadingId(null);
+    }
+  }
+
   async function handleItemPhotoChange(itemId, fileList) {
     const files = Array.from(fileList || []).filter(Boolean);
     if (files.length === 0) return;
     setUploadingId(itemId);
     try {
-      const existingItem = products.find((x) => x.id === itemId);
-      const prevImages = Array.isArray(existingItem?.images) && existingItem.images.length > 0
-        ? existingItem.images.filter(Boolean)
-        : existingItem?.image_url
-          ? [existingItem.image_url]
-          : [];
+      const item = products.find((p) => p.id === itemId);
+      const prev =
+        Array.isArray(item?.images) && item.images.length > 0
+          ? item.images.filter(Boolean)
+          : item?.image_url
+            ? [item.image_url]
+            : [];
       const uploaded = [];
       for (const f of files) {
         uploaded.push(await compressAndUploadImage(f));
       }
-      const nextImages = [...prevImages, ...uploaded];
+      const next = [...prev, ...uploaded];
       const { error } = await supabase
         .from("products")
-        .update({ image_url: nextImages[0] || null, images: nextImages })
+        .update({ image_url: next[0] || null, images: next })
         .eq("id", itemId);
       if (error) throw error;
-      loadData();
+      await loadData();
     } catch (err) {
-      alert("फोटो अपलोड में समस्या आई: " + (err.message || err));
+      alert("Photo upload error: " + (err.message || err));
     } finally {
       setUploadingId(null);
     }
@@ -199,19 +250,20 @@ export default function AdminPage() {
     if (files.length === 0 || !editItem) return;
     setUploadingId("edit");
     try {
-      const prevImages = Array.isArray(editItem.images) && editItem.images.length > 0
-        ? editItem.images.filter(Boolean)
-        : editItem.image_url
-          ? [editItem.image_url]
-          : [];
+      const prev =
+        Array.isArray(editItem.images) && editItem.images.length > 0
+          ? editItem.images.filter(Boolean)
+          : editItem.image_url
+            ? [editItem.image_url]
+            : [];
       const uploaded = [];
       for (const f of files) {
         uploaded.push(await compressAndUploadImage(f));
       }
-      const nextImages = [...prevImages, ...uploaded];
-      setEditItem({ ...editItem, image_url: nextImages[0] || null, images: nextImages });
+      const next = [...prev, ...uploaded];
+      setEditItem({ ...editItem, image_url: next[0] || "", images: next });
     } catch (err) {
-      alert("फोटो अपलोड में समस्या आई: " + (err.message || err));
+      alert("Photo upload error: " + (err.message || err));
     } finally {
       setUploadingId(null);
     }
@@ -220,6 +272,12 @@ export default function AdminPage() {
   async function saveEditItem(e) {
     e.preventDefault();
     if (!editItem) return;
+    const imgs =
+      Array.isArray(editItem.images) && editItem.images.length > 0
+        ? editItem.images.filter(Boolean)
+        : editItem.image_url?.trim()
+          ? [editItem.image_url.trim()]
+          : [];
     const { error } = await supabase
       .from("products")
       .update({
@@ -228,54 +286,16 @@ export default function AdminPage() {
         unit: editItem.unit.trim(),
         mrp: Number(editItem.mrp),
         selling_price: Number(editItem.selling_price),
-        image_url: (Array.isArray(editItem.images) && editItem.images.length > 0 ? editItem.images[0] : editItem.image_url?.trim()) || null,
-        images: Array.isArray(editItem.images) ? editItem.images.filter(Boolean) : (editItem.image_url?.trim() ? [editItem.image_url.trim()] : []),
+        image_url: imgs[0] || null,
+        images: imgs,
       })
       .eq("id", editItem.id);
     if (error) {
-      alert("अपडेट में समस्या आई: " + error.message);
+      alert("Update error: " + error.message);
       return;
     }
     setEditItem(null);
     loadData();
-  }
-
-  async function addProduct(e) {
-    e.preventDefault();
-    setUploadingId("new");
-    try {
-      let finalImageUrl = newImageUrl.trim() || null;
-      if (newImageFile) {
-        finalImageUrl = await compressAndUploadImage(newImageFile);
-      }
-      const { error } = await supabase.from("products").insert([
-        {
-          name: newName.trim(),
-          category: newCategory.trim(),
-          unit: newUnit.trim(),
-          mrp: Number(newMrp),
-          selling_price: Number(newPrice),
-          image_url: finalImageUrl,
-          in_stock: true,
-        },
-      ]);
-      if (error) {
-        alert("सामान जोड़ने में समस्या आई: " + error.message);
-        return;
-      }
-      setNewName("");
-      setNewMrp("");
-      setNewPrice("");
-      setNewImageUrl("");
-      setNewImageFile(null);
-      setNewImagePreview("");
-      loadData();
-      alert("नया सामान फोटो के साथ जुड़ गया!");
-    } catch (err) {
-      alert("फोटो अपलोड में समस्या आई: " + (err.message || err));
-    } finally {
-      setUploadingId(null);
-    }
   }
 
   async function toggleStock(id, currentStatus) {
@@ -284,546 +304,628 @@ export default function AdminPage() {
   }
 
   async function deleteProduct(id, name) {
-    if (!confirm(`क्या आप "${name}" को लिस्ट से हटाना चाहते हैं?`)) return;
+    if (!confirm(`Delete "${name}"?`)) return;
     await supabase.from("products").delete().eq("id", id);
     loadData();
   }
 
+  async function updateOrderStatus(orderId, status) {
+    await supabase.from("orders").update({ status }).eq("id", orderId);
+    loadData();
+  }
+
+  const stats = useMemo(() => {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const pending = orders.filter((o) => (o.status || "Pending") === "Pending").length;
+    const delivered = orders.filter((o) => o.status === "Delivered").length;
+    const todaySales = orders
+      .filter((o) => (o.created_at || "").slice(0, 10) === todayStr && o.status !== "Cancelled")
+      .reduce((s, o) => s + Number(o.total_amount || 0), 0);
+    return { total: orders.length, pending, delivered, todaySales };
+  }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return orders.filter((o) => {
+      const st = o.status || "Pending";
+      const matchStatus = orderFilter === "All" || st === orderFilter;
+      const matchQ =
+        !q ||
+        (o.customer_name || "").toLowerCase().includes(q) ||
+        (o.phone || "").toLowerCase().includes(q) ||
+        (o.address || "").toLowerCase().includes(q);
+      return matchStatus && matchQ;
+    });
+  }, [orders, orderFilter, orderSearch]);
+
+  const filteredProducts = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    return products.filter(
+      (p) =>
+        !q ||
+        (p.name || "").toLowerCase().includes(q) ||
+        (p.category || "").toLowerCase().includes(q)
+    );
+  }, [products, productSearch]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center">
+        <div className="text-sm font-bold text-[#64748B]">Loading Zavik Partner...</div>
+      </div>
+    );
+  }
+
   if (!session) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
-        <form onSubmit={handleLogin} className="bg-white p-6 rounded-2xl shadow-md w-full max-w-sm space-y-4">
-          <h1 className="text-xl font-bold text-center text-gray-800">Zavik एडमिन लॉगिन 🔐</h1>
-          <input
-            required
-            type="email"
-            placeholder="एडमिन ईमेल"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full border p-2.5 rounded-lg text-sm"
-          />
-          <input
-            required
-            type="password"
-            placeholder="पासवर्ड"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full border p-2.5 rounded-lg text-sm"
-          />
-          <button type="submit" className="w-full bg-teal-800 text-white py-2.5 rounded-lg font-bold">
-            लॉगिन करें
+      <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center p-4">
+        <form
+          onSubmit={handleLogin}
+          className="bg-white border border-[#E6EBF1] p-7 rounded-2xl shadow-sm w-full max-w-sm space-y-4"
+        >
+          <div className="text-center">
+            <p className="text-3xl font-black tracking-tight text-[#0B4D3C]">
+              zav<span className="text-[#0C831F]">ik</span>
+            </p>
+            <span className="inline-block mt-1 text-[10px] font-black uppercase tracking-widest bg-[#EDF5F1] text-[#0B4D3C] px-2.5 py-0.5 rounded-full">
+              Partner Admin
+            </span>
+          </div>
+
+          {loginErr && (
+            <p className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+              {loginErr}
+            </p>
+          )}
+
+          <div className="space-y-3">
+            <input
+              type="email"
+              required
+              placeholder="Admin email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full h-11 border border-[#E2E8F0] rounded-xl px-3.5 text-sm bg-[#F8FAFC]"
+            />
+            <input
+              type="password"
+              required
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full h-11 border border-[#E2E8F0] rounded-xl px-3.5 text-sm bg-[#F8FAFC]"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="w-full h-11 rounded-xl bg-[#0C831F] hover:bg-[#096d19] text-white font-extrabold text-sm shadow-xs transition"
+          >
+            Sign In
           </button>
         </form>
       </div>
     );
   }
 
-  const todayStr = new Date().toDateString();
-  const pendingCount = orders.filter((o) => !o.status || o.status === "Pending").length;
-  const deliveredCount = orders.filter((o) => o.status === "Delivered").length;
-  const todayRevenue = orders
-    .filter((o) => new Date(o.created_at).toDateString() === todayStr && o.status !== "Cancelled")
-    .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
-
-  const filteredOrders = orders.filter((o) => {
-    const status = o.status || "Pending";
-    const matchStatus = orderFilter === "All" || status === orderFilter;
-    const q = orderSearch.trim().toLowerCase();
-    const matchSearch =
-      !q ||
-      (o.customer_name || "").toLowerCase().includes(q) ||
-      (o.phone || "").includes(q) ||
-      (o.address || "").toLowerCase().includes(q) ||
-      String(o.id).includes(q);
-    return matchStatus && matchSearch;
-  });
-
-  const filteredProducts = products.filter((p) => {
-    const q = prodSearch.trim().toLowerCase();
-    return !q || (p.name || "").toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q);
-  });
-
   return (
-    <div className="min-h-screen bg-slate-50 max-w-3xl mx-auto pb-12 font-sans">
-      {/* Top Header */}
-      <div className="bg-teal-900 text-white p-4 flex justify-between items-center sticky top-0 z-20 shadow">
-        <div>
-          <h1 className="font-bold text-lg leading-tight">Zavik Partner</h1>
-          <p className="text-[11px] text-amber-300">Live Orders &amp; Store Control</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={loadData}
-            className="text-xs bg-teal-800 hover:bg-teal-700 px-3 py-1.5 rounded-lg flex items-center gap-1 font-semibold"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} /> रिफ्रेश
-          </button>
-          <button
-            onClick={handleLogout}
-            className="text-xs bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg flex items-center gap-1 font-semibold"
-          >
-            <LogOut className="w-3.5 h-3.5" /> लॉगआउट
-          </button>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex border-b bg-white sticky top-[64px] z-10">
-        <button
-          onClick={() => setTab("orders")}
-          className={`flex-1 py-3 font-bold text-sm flex items-center justify-center gap-2 ${
-            tab === "orders" ? "border-b-2 border-teal-700 text-teal-800" : "text-gray-500"
-          }`}
-        >
-          <ClipboardList className="w-4 h-4" /> ऑर्डर्स ({orders.length})
-        </button>
-        <button
-          onClick={() => setTab("products")}
-          className={`flex-1 py-3 font-bold text-sm flex items-center justify-center gap-2 ${
-            tab === "products" ? "border-b-2 border-teal-700 text-teal-800" : "text-gray-500"
-          }`}
-        >
-          <Package className="w-4 h-4" /> सामान ({products.length})
-        </button>
-      </div>
-
-      {tab === "orders" ? (
-        <div className="p-4 space-y-4">
-          {/* Summary Stats */}
-          <div className="grid grid-cols-4 gap-2">
-            <div className="bg-white p-2.5 rounded-xl border text-center">
-              <p className="text-[10px] text-gray-500 font-semibold">कुल ऑर्डर</p>
-              <p className="text-base font-black text-gray-900">{orders.length}</p>
-            </div>
-            <div className="bg-amber-50 p-2.5 rounded-xl border border-amber-200 text-center">
-              <p className="text-[10px] text-amber-800 font-semibold">पेंडिंग</p>
-              <p className="text-base font-black text-amber-900">{pendingCount}</p>
-            </div>
-            <div className="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200 text-center">
-              <p className="text-[10px] text-emerald-800 font-semibold">डिलीवर्ड</p>
-              <p className="text-base font-black text-emerald-900">{deliveredCount}</p>
-            </div>
-            <div className="bg-teal-50 p-2.5 rounded-xl border border-teal-200 text-center">
-              <p className="text-[10px] text-teal-800 font-semibold">आज की सेल</p>
-              <p className="text-base font-black text-teal-900">₹{todayRevenue}</p>
-            </div>
+    <div className="min-h-screen bg-[#F5F7FA] text-[#0F172A] pb-12">
+      {/* === UNIFIED CLEAN WHITE STICKY HEADER === */}
+      <header className="sticky top-0 z-40 bg-white border-b border-[#EEEEEE]">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 md:h-[74px] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="text-2xl font-black tracking-tight text-[#0B4D3C]">
+              zav<span className="text-[#0C831F]">ik</span>
+            </span>
+            <span className="text-[10px] font-black uppercase tracking-wider bg-[#EDF5F1] text-[#0B4D3C] px-2 py-0.5 rounded-full">
+              Partner
+            </span>
           </div>
 
-          {/* Search & Status Filter */}
-          <div className="space-y-2">
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
-              <input
-                type="text"
-                placeholder="नाम, मोबाइल नंबर, या एरिया से ऑर्डर खोजें..."
-                value={orderSearch}
-                onChange={(e) => setOrderSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 bg-white border rounded-xl text-xs"
-              />
-            </div>
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
-              {["All", "Pending", "Packed", "Out for Delivery", "Delivered", "Cancelled"].map((st) => (
-                <button
-                  key={st}
-                  onClick={() => setOrderFilter(st)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold shrink-0 ${
-                    orderFilter === st
-                      ? "bg-teal-900 text-white"
-                      : "bg-white border text-gray-600"
-                  }`}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={loadData}
+              className="h-9 px-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#EEF2F6] text-xs font-bold text-[#1E293B] flex items-center gap-1.5"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="h-9 px-3 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-xs font-bold text-red-700 flex items-center gap-1.5"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Clean Tab Bar */}
+        <div className="max-w-7xl mx-auto px-4 md:px-6 flex gap-6 border-t border-[#F1F5F9]">
+          {[
+            { id: "orders", label: `Orders (${orders.length})`, Icon: ClipboardList },
+            { id: "products", label: `Products (${products.length})`, Icon: Package },
+          ].map(({ id, label, Icon }) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className={`py-3 text-xs md:text-sm font-extrabold flex items-center gap-2 border-b-2 transition ${
+                  active
+                    ? "border-[#0C831F] text-[#0B4D3C]"
+                    : "border-transparent text-[#64748B] hover:text-[#1E293B]"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-3 md:px-6 pt-5 space-y-5">
+        {tab === "orders" ? (
+          <>
+            {/* KPI Stats Grid */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {[
+                { label: "Total Orders", value: stats.total, color: "text-[#0F172A]" },
+                { label: "Pending", value: stats.pending, color: "text-amber-600" },
+                { label: "Delivered", value: stats.delivered, color: "text-[#0C831F]" },
+                { label: "Today's Sales", value: `₹${stats.todaySales}`, color: "text-[#0B4D3C]" },
+              ].map((kpi) => (
+                <div
+                  key={kpi.label}
+                  className="bg-white rounded-2xl border border-[#E6EBF1] p-4"
                 >
-                  {st === "All" ? "All" : st}
-                </button>
+                  <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wide">
+                    {kpi.label}
+                  </p>
+                  <p className={`text-2xl font-black mt-1 ${kpi.color}`}>{kpi.value}</p>
+                </div>
               ))}
             </div>
-          </div>
 
-          {/* Orders List */}
-          {filteredOrders.length === 0 ? (
-            <p className="text-center text-gray-500 text-sm py-10">कोई ऑर्डर नहीं मिला।</p>
-          ) : (
-            filteredOrders.map((order) => {
-              const cleanPhone = (order.phone || "").replace(/\D/g, "").slice(-10);
-              const waText = encodeURIComponent(
-                `नमस्ते ${order.customer_name || ""}, आपका Zavik Atta, Rice & Dal ऑर्डर #${order.id} (₹${order.total_amount}) कन्फर्म हो गया है।`
-              );
-              const rawAddress = order.address || "";
-              const gpsMatch = rawAddress.match(/https:\/\/maps\.google\.com\/\?q=[^\s\]]+/);
-              const cleanAddress = rawAddress.replace(/\[GPS:[^\]]+\]/g, "").trim();
-              const mapUrl =
-                gpsMatch?.[0] ||
-                (cleanAddress
-                  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanAddress)}`
-                  : null);
+            {/* Search & Status Filters */}
+            <div className="bg-white rounded-2xl border border-[#E6EBF1] p-3.5 space-y-3">
+              <div className="relative">
+                <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search by customer name, phone, or address..."
+                  value={orderSearch}
+                  onChange={(e) => setOrderSearch(e.target.value)}
+                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm"
+                />
+              </div>
+              <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                {["All", ...ORDER_STATUSES].map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setOrderFilter(st)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 border transition ${
+                      orderFilter === st
+                        ? "bg-[#0B4D3C] border-[#0B4D3C] text-white"
+                        : "bg-white border-[#E2E8F0] text-[#475569] hover:border-[#0B4D3C]"
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-              let itemsList = [];
-              if (Array.isArray(order.items)) {
-                itemsList = order.items;
-              } else if (typeof order.items === "string") {
-                try {
-                  itemsList = JSON.parse(order.items);
-                } catch {}
-              }
-
-              const orderTime = order.created_at
-                ? new Date(order.created_at).toLocaleString("en-IN", {
-                    day: "2-digit",
-                    month: "short",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })
-                : "";
-
-              return (
-                <div key={order.id} className="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 space-y-3">
-                  {/* Order Header */}
-                  <div className="flex justify-between items-start gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-black bg-teal-900 text-white px-2 py-0.5 rounded-md">
-                          ऑर्डर #{order.id}
-                        </span>
-                        <span className="text-[11px] text-gray-500 flex items-center gap-1">
-                          <Clock className="w-3 h-3" /> {orderTime}
-                        </span>
-                      </div>
-                      <h3 className="font-black text-base text-gray-900 mt-1.5">
-                        {order.customer_name || "ग्राहक"}
-                      </h3>
-                      <p className="text-xs font-bold text-teal-800">
-                        📞 {cleanPhone || order.phone || "नंबर उपलब्ध नहीं"}
-                      </p>
-                    </div>
-
-                    <select
-                      value={order.status || "Pending"}
-                      onChange={(e) => updateOrderStatus(order.id, e.target.value)}
-                      className={`text-xs font-bold p-2 rounded-lg border ${
-                        order.status === "Delivered"
-                          ? "bg-emerald-100 text-emerald-900 border-emerald-300"
-                          : order.status === "Cancelled"
-                          ? "bg-red-100 text-red-800 border-red-300"
-                          : "bg-amber-100 text-amber-900 border-amber-300"
-                      }`}
+            {/* Orders List */}
+            {filteredOrders.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-[#E6EBF1] p-10 text-center text-sm font-bold text-[#64748B]">
+                No orders found.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                {filteredOrders.map((ord) => {
+                  const status = ord.status || "Pending";
+                  const itemsList = Array.isArray(ord.items) ? ord.items : [];
+                  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    ord.address || "Alwar, Rajasthan"
+                  )}`;
+                  const cleanPhone = (ord.phone || "").replace(/\D/g, "");
+                  const waUrl = `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(
+                    `Hello ${ord.customer_name || ""}, your Zavik order of ₹${ord.total_amount} is ${status}.`
+                  )}`;
+                  return (
+                    <div
+                      key={ord.id}
+                      className="bg-white rounded-2xl border border-[#E6EBF1] p-4 space-y-3"
                     >
-                      <option value="Pending">Pending</option>
-                      <option value="Packed">Packed</option>
-                      <option value="Out for Delivery">Out for Delivery</option>
-                      <option value="Delivered">Delivered</option>
-                      <option value="Cancelled">Cancelled</option>
-                    </select>
-                  </div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-extrabold text-[#0F172A] truncate">
+                            {ord.customer_name || "Customer"}
+                          </h3>
+                          <p className="text-xs text-[#64748B] mt-0.5">
+                            {ord.phone} •{" "}
+                            {ord.created_at
+                              ? new Date(ord.created_at).toLocaleString("en-IN", {
+                                  dateStyle: "short",
+                                  timeStyle: "short",
+                                })
+                              : ""}
+                          </p>
+                        </div>
+                        <select
+                          value={status}
+                          onChange={(e) => updateOrderStatus(ord.id, e.target.value)}
+                          className={`text-xs font-extrabold px-2.5 py-1.5 rounded-xl border ${
+                            status === "Delivered"
+                              ? "bg-emerald-50 border-emerald-200 text-[#0C831F]"
+                              : status === "Cancelled"
+                                ? "bg-red-50 border-red-200 text-red-700"
+                                : "bg-amber-50 border-amber-200 text-amber-800"
+                          }`}
+                        >
+                          {ORDER_STATUSES.map((s) => (
+                            <option key={s} value={s}>{s}</option>
+                          ))}
+                        </select>
+                      </div>
 
-                  {/* Delivery Location */}
-                  <div className="bg-slate-50 p-3 rounded-xl border border-gray-100 space-y-2">
-                    <p className="text-xs text-gray-700 font-medium flex items-start gap-1.5">
-                      <MapPin className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-                      <span>{cleanAddress || "पता दर्ज नहीं है"}</span>
-                    </p>
-                    {mapUrl && (
-                      <a
-                        href={mapUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs bg-amber-100 text-amber-950 px-3 py-1.5 rounded-lg font-bold"
-                      >
-                        🗺️ Google Maps पर लोकेशन देखें
-                      </a>
-                    )}
-                  </div>
+                      <div className="text-xs text-[#334155] bg-[#F8FAFC] border border-[#EEF2F6] rounded-xl p-2.5 flex items-start gap-2">
+                        <MapPin className="w-4 h-4 text-[#0B4D3C] shrink-0 mt-0.5" />
+                        <span className="leading-snug">{ord.address || "No address provided"}</span>
+                      </div>
 
-                  {/* Items List */}
-                  {itemsList.length > 0 && (
-                    <div className="bg-slate-50 p-3 rounded-xl border border-gray-100 space-y-1">
-                      <p className="text-[11px] font-bold text-gray-500 uppercase mb-1">
-                        ऑर्डर किए गए सामान:
-                      </p>
-                      {itemsList.map((it, idx) => (
-                        <div key={idx} className="flex justify-between text-xs text-gray-800">
-                          <span>
-                            {it.name} × <b>{it.qty || 1}</b>
+                      {itemsList.length > 0 && (
+                        <div className="border border-[#F1F5F9] rounded-xl divide-y divide-[#F1F5F9]">
+                          {itemsList.map((it, idx) => (
+                            <div
+                              key={idx}
+                              className="px-3 py-1.5 flex items-center justify-between text-xs"
+                            >
+                              <span className="font-semibold text-[#1E293B] truncate pr-2">
+                                {it.name} {it.unit ? `(${it.unit})` : ""} × {it.qty || 1}
+                              </span>
+                              <span className="font-bold text-[#0F172A] shrink-0">
+                                ₹{Number(it.price || it.selling_price || 0) * Number(it.qty || 1)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-base font-black text-[#0F172A]">
+                            ₹{ord.total_amount}
                           </span>
-                          <span className="font-bold">
-                            ₹{Number(it.selling_price || 0) * Number(it.qty || 1)}
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EDF5F1] text-[#0B4D3C]">
+                            {ord.payment_method || "COD"}
                           </span>
                         </div>
-                      ))}
+                        <div className="flex items-center gap-1.5">
+                          <a
+                            href={`tel:${ord.phone}`}
+                            className="h-8 px-2.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[11px] font-bold flex items-center gap-1"
+                          >
+                            <Phone className="w-3.5 h-3.5 text-[#0B4D3C]" /> Call
+                          </a>
+                          <a
+                            href={waUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="h-8 px-2.5 rounded-lg bg-[#0C831F] text-white text-[11px] font-bold flex items-center gap-1"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                          </a>
+                          <a
+                            href={mapsUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="h-8 px-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-bold flex items-center gap-1"
+                          >
+                            <MapPin className="w-3.5 h-3.5" /> Map
+                          </a>
+                          {ord.parchi_url && (
+                            <a
+                              href={ord.parchi_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="h-8 px-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold flex items-center gap-1"
+                            >
+                              <FileText className="w-3.5 h-3.5" /> Parchi
+                            </a>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                  )}
-
-                  {/* Total & Parchi */}
-                  <div className="flex justify-between items-center pt-1 border-t">
-                    <span className="text-sm font-black text-gray-900">
-                      कुल बिल: ₹{order.total_amount}
-                    </span>
-                    {order.parchi_url && (
-                      <a
-                        href={order.parchi_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs bg-teal-50 text-teal-800 px-3 py-1.5 rounded-lg font-bold flex items-center gap-1 border border-teal-200"
-                      >
-                        <FileText className="w-3.5 h-3.5" /> पर्ची फोटो देखें
-                      </a>
-                    )}
-                  </div>
-
-                  {/* Call & WhatsApp Actions */}
-                  {cleanPhone && (
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <a
-                        href={`tel:${cleanPhone}`}
-                        className="flex items-center justify-center gap-1.5 bg-teal-900 text-white py-2 rounded-xl text-xs font-bold"
-                      >
-                        <Phone className="w-3.5 h-3.5" /> कॉल करें
-                      </a>
-                      <a
-                        href={`https://wa.me/91${cleanPhone}?text=${waText}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center justify-center gap-1.5 bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" /> WhatsApp कन्फर्म
-                      </a>
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
-      ) : (
-        <div className="p-4 space-y-5">
-          {/* Add New Product Form */}
-          <form onSubmit={addProduct} className="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
-            <h2 className="font-bold text-sm text-gray-800 flex items-center gap-1.5">
-              <Plus className="w-4 h-4 text-teal-800" /> नया सामान जोड़ें
-            </h2>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                required
-                placeholder="सामान का नाम"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                className="border p-2 rounded-lg text-xs col-span-2"
-              />
-              <input
-                required
-                placeholder="कैटेगरी (जैसे: Atta, Rice & Dal)"
-                value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value)}
-                className="border p-2 rounded-lg text-xs"
-              />
-              <input
-                required
-                placeholder="वजन/यूनिट (जैसे: 1 kg)"
-                value={newUnit}
-                onChange={(e) => setNewUnit(e.target.value)}
-                className="border p-2 rounded-lg text-xs"
-              />
-              <input
-                required
-                type="number"
-                placeholder="MRP (₹)"
-                value={newMrp}
-                onChange={(e) => setNewMrp(e.target.value)}
-                className="border p-2 rounded-lg text-xs"
-              />
-              <input
-                required
-                type="number"
-                placeholder="बिक्री रेट (₹)"
-                value={newPrice}
-                onChange={(e) => setNewPrice(e.target.value)}
-                className="border p-2 rounded-lg text-xs"
-              />
-            </div>
-
-            <div className="flex items-center gap-2">
-              <label className="cursor-pointer bg-slate-100 border px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5">
-                <Upload className="w-3.5 h-3.5" />
-                {uploadingImg ? "अपलोड हो रहा है..." : "फोटो अपलोड करें"}
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleProductImageUpload}
-                  className="hidden"
-                />
-              </label>
-              {newImageUrl && <span className="text-[11px] text-emerald-700 font-bold">✅ फोटो तैयार</span>}
-            </div>
-
-            <div className="sm:col-span-2 flex flex-wrap items-center gap-3 p-3 rounded-xl border border-dashed border-teal-300 bg-teal-50/40">
-                <label className="cursor-pointer bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-3.5 py-2 rounded-lg">
-                  📷 फोटो चुनें (Gallery / Camera)
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) {
-                        setNewImageFile(f);
-                        setNewImagePreview(URL.createObjectURL(f));
-                      }
-                    }}
-                  />
-                </label>
-                {newImagePreview ? (
-                  <div className="flex items-center gap-2">
-                    <img src={newImagePreview} alt="Preview" className="w-12 h-12 rounded-lg object-contain bg-white border" />
-                    <button
-                      type="button"
-                      onClick={() => { setNewImageFile(null); setNewImagePreview(""); }}
-                      className="text-xs text-red-600 font-bold"
-                    >
-                      हटाएं
-                    </button>
-                  </div>
-                ) : (
-                  <span className="text-xs text-gray-500">या ऊपर Image URL भी डाल सकते हैं</span>
-                )}
+                  );
+                })}
               </div>
-              <button
-              type="submit"
-              className="w-full bg-teal-900 text-white py-2.5 rounded-xl text-xs font-bold"
+            )}
+          </>
+        ) : (
+          /* === PRODUCTS TAB === */
+          <>
+            {/* Add New Product Card */}
+            <form
+              onSubmit={addProduct}
+              className="bg-white rounded-2xl border border-[#E6EBF1] p-4 md:p-5 space-y-3"
             >
-              लिस्ट में जोड़ें
-            </button>
-          </form>
+              <h2 className="text-base font-extrabold text-[#0F172A] flex items-center gap-1.5">
+                <Plus className="w-4 h-4 text-[#0C831F]" /> Add New Product
+              </h2>
 
-          {/* Search Products */}
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
-            <input
-              type="text"
-              placeholder="सामान खोजें..."
-              value={prodSearch}
-              onChange={(e) => setProdSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2.5 bg-white border rounded-xl text-xs"
-            />
-          </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                <input
+                  type="text"
+                  required
+                  placeholder="Product name"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  className="h-10 border border-[#E2E8F0] rounded-xl px-3 text-sm bg-[#F8FAFC]"
+                />
+                <select
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  className="h-10 border border-[#E2E8F0] rounded-xl px-3 text-sm bg-[#F8FAFC]"
+                >
+                  {ENGLISH_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  required
+                  placeholder="Unit (e.g. 500 g, 1 L)"
+                  value={newUnit}
+                  onChange={(e) => setNewUnit(e.target.value)}
+                  className="h-10 border border-[#E2E8F0] rounded-xl px-3 text-sm bg-[#F8FAFC]"
+                />
+                <input
+                  type="number"
+                  required
+                  placeholder="MRP (₹)"
+                  value={newMrp}
+                  onChange={(e) => setNewMrp(e.target.value)}
+                  className="h-10 border border-[#E2E8F0] rounded-xl px-3 text-sm bg-[#F8FAFC]"
+                />
+                <input
+                  type="number"
+                  required
+                  placeholder="Selling Price (₹)"
+                  value={newPrice}
+                  onChange={(e) => setNewPrice(e.target.value)}
+                  className="h-10 border border-[#E2E8F0] rounded-xl px-3 text-sm bg-[#F8FAFC]"
+                />
+                <input
+                  type="text"
+                  placeholder="Image URL (optional)"
+                  value={newImageUrl}
+                  onChange={(e) => setNewImageUrl(e.target.value)}
+                  className="h-10 border border-[#E2E8F0] rounded-xl px-3 text-sm bg-[#F8FAFC]"
+                />
+              </div>
 
-          {/* Product List */}
-          <div className="space-y-2">
-            {filteredProducts.map((p) => (
-              <div
-                key={p.id}
-                className="bg-white p-3 rounded-xl border flex justify-between items-center gap-2"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  {p.image_url ? <img src={p.image_url} alt={p.name} className="w-10 h-10 rounded-lg object-contain bg-slate-50 border shrink-0" /> : <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-xs text-gray-400 shrink-0">📦</div>}
-                  <div className="min-w-0">
-                  <p className="text-xs font-bold text-gray-900 truncate">{p.name}</p>
-                  <p className="text-[11px] text-gray-500">
-                    {p.category} • {p.unit} • ₹{p.selling_price}
-                  </p>
-                </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <label className="cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-100 text-sky-800 hover:bg-sky-200">
-                    {uploadingId === p.id ? "अपलोड..." : `📷 फोटो${Array.isArray(p.images) && p.images.length > 0 ? ` (${p.images.length})` : ""}`}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <label className="cursor-pointer h-10 px-4 rounded-xl border border-dashed border-[#0B4D3C] bg-[#EDF5F1] text-[#0B4D3C] text-xs font-extrabold flex items-center gap-1.5">
+                    <Camera className="w-4 h-4" />
+                    Select Photos (Multiple)
                     <input
                       type="file"
                       accept="image/*"
-                      className="hidden"
                       multiple
-                      onChange={(e) => handleItemPhotoChange(p.id, e.target.files)}
+                      className="hidden"
+                      onChange={(e) => setNewImageFiles(Array.from(e.target.files || []))}
                     />
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setEditItem({ ...p })}
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 hover:bg-amber-200"
-                  >
-                    ✏️ Edit
-                  </button>
-                  <button
-                    onClick={() => toggleStock(p.id, p.in_stock)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${
-                      p.in_stock
-                        ? "bg-emerald-100 text-emerald-800"
-                        : "bg-red-100 text-red-700"
-                    }`}
-                  >
-                    {p.in_stock ? "In Stock" : "Out"}
-                  </button>
-                  <button
-                    onClick={() => deleteProduct(p.id, p.name)}
-                    className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {newImageFiles.length > 0 && (
+                    <span className="text-xs font-bold text-[#0C831F]">
+                      {newImageFiles.length} photo(s) selected
+                    </span>
+                  )}
                 </div>
+
+                <button
+                  type="submit"
+                  disabled={uploadingId === "new"}
+                  className="h-10 px-6 rounded-xl bg-[#0C831F] hover:bg-[#096d19] text-white text-xs font-extrabold shadow-xs disabled:opacity-60"
+                >
+                  {uploadingId === "new" ? "Uploading..." : "Add Product"}
+                </button>
               </div>
-            ))}
-          </div>
-        </div>
-      )}
-    
-      {editItem && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <form onSubmit={saveEditItem} className="bg-white rounded-2xl p-5 w-full max-w-md space-y-3 shadow-xl">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-gray-900">सामान एडिट करें</h3>
-              <button type="button" onClick={() => setEditItem(null)} className="text-gray-500 font-bold">✕</button>
-            </div>
-            <input
-              type="text"
-              value={editItem.name}
-              onChange={(e) => setEditItem({ ...editItem, name: e.target.value })}
-              placeholder="सामान का नाम"
-              className="w-full border rounded-xl px-3 py-2 text-sm text-gray-900"
-              required
-            />
-            <div className="grid grid-cols-2 gap-2">
+            </form>
+
+            {/* Search Products */}
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                value={editItem.category || ""}
-                onChange={(e) => setEditItem({ ...editItem, category: e.target.value })}
-                placeholder="कैटेगरी"
-                className="w-full border rounded-xl px-3 py-2 text-sm text-gray-900"
+                placeholder="Search products by name or category..."
+                value={productSearch}
+                onChange={(e) => setProductSearch(e.target.value)}
+                className="w-full h-11 pl-10 pr-4 rounded-2xl bg-white border border-[#E6EBF1] text-sm"
               />
+            </div>
+
+            {/* Products Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {filteredProducts.map((p) => {
+                const imgCount =
+                  Array.isArray(p.images) && p.images.length > 0
+                    ? p.images.length
+                    : p.image_url
+                      ? 1
+                      : 0;
+                return (
+                  <div
+                    key={p.id}
+                    className="bg-white rounded-2xl border border-[#E6EBF1] p-3 flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-14 h-14 rounded-xl bg-[#EDF4F8] border border-[#E2E8F0] flex items-center justify-center shrink-0 overflow-hidden">
+                        {p.image_url ? (
+                          <img
+                            src={p.image_url}
+                            alt={p.name}
+                            className="w-full h-full object-contain p-1 mix-blend-multiply"
+                          />
+                        ) : (
+                          <span className="text-xl">📦</span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-[#0F172A] truncate">
+                          {p.name}
+                        </p>
+                        <p className="text-[11px] text-[#64748B] truncate">
+                          {p.category} • {p.unit}
+                        </p>
+                        <p className="text-xs font-black text-[#0B4D3C] mt-0.5">
+                          ₹{p.selling_price}{" "}
+                          {p.mrp > p.selling_price && (
+                            <span className="text-[10.5px] font-normal text-[#94A3B8] line-through ml-1">
+                              ₹{p.mrp}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0 max-w-[170px]">
+                      <label className="cursor-pointer px-2 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 text-[10.5px] font-bold flex items-center gap-1">
+                        <Camera className="w-3 h-3" />
+                        {uploadingId === p.id ? "..." : imgCount > 0 ? imgCount : "Add"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => handleItemPhotoChange(p.id, e.target.files)}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setEditItem({ ...p })}
+                        className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10.5px] font-bold flex items-center gap-1"
+                      >
+                        <Pencil className="w-3 h-3" /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleStock(p.id, p.in_stock)}
+                        className={`px-2 py-1 rounded-lg text-[10.5px] font-bold ${
+                          p.in_stock
+                            ? "bg-emerald-50 border border-emerald-200 text-[#0C831F]"
+                            : "bg-red-50 border border-red-200 text-red-700"
+                        }`}
+                      >
+                        {p.in_stock ? "In Stock" : "Out"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteProduct(p.id, p.name)}
+                        className="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
+                        aria-label="Delete"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </main>
+
+      {/* === EDIT PRODUCT MODAL (WITH MULTI-IMAGE MANAGER) === */}
+      {editItem && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
+          onClick={() => setEditItem(null)}
+        >
+          <form
+            onSubmit={saveEditItem}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl border border-[#E6EBF1] p-5 w-full max-w-md space-y-3 shadow-xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-[#0F172A]">Edit Product</h3>
+              <button type="button" onClick={() => setEditItem(null)}>
+                <X className="w-5 h-5 text-[#64748B]" />
+              </button>
+            </div>
+
+            <input
+              type="text"
+              required
+              value={editItem.name}
+              onChange={(e) => setEditItem({ ...editItem, name: e.target.value })}
+              placeholder="Product name"
+              className="w-full h-10 border border-[#E2E8F0] rounded-xl px-3 text-sm bg-[#F8FAFC]"
+            />
+
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={editItem.category || ENGLISH_CATEGORIES[0]}
+                onChange={(e) => setEditItem({ ...editItem, category: e.target.value })}
+                className="h-10 border border-[#E2E8F0] rounded-xl px-2.5 text-xs bg-[#F8FAFC]"
+              >
+                {!ENGLISH_CATEGORIES.includes(editItem.category) && editItem.category && (
+                  <option value={editItem.category}>{editItem.category}</option>
+                )}
+                {ENGLISH_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
               <input
                 type="text"
                 value={editItem.unit || ""}
                 onChange={(e) => setEditItem({ ...editItem, unit: e.target.value })}
-                placeholder="यूनिट (जैसे 1 kg)"
-                className="w-full border rounded-xl px-3 py-2 text-sm text-gray-900"
+                placeholder="Unit"
+                className="h-10 border border-[#E2E8F0] rounded-xl px-3 text-sm bg-[#F8FAFC]"
               />
             </div>
+
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="number"
+                required
                 value={editItem.mrp}
                 onChange={(e) => setEditItem({ ...editItem, mrp: e.target.value })}
                 placeholder="MRP"
-                className="w-full border rounded-xl px-3 py-2 text-sm text-gray-900"
-                required
+                className="h-10 border border-[#E2E8F0] rounded-xl px-3 text-sm bg-[#F8FAFC]"
               />
               <input
                 type="number"
+                required
                 value={editItem.selling_price}
                 onChange={(e) => setEditItem({ ...editItem, selling_price: e.target.value })}
                 placeholder="Selling Price"
-                className="w-full border rounded-xl px-3 py-2 text-sm text-gray-900"
-                required
+                className="h-10 border border-[#E2E8F0] rounded-xl px-3 text-sm bg-[#F8FAFC]"
               />
             </div>
-            <input
-              type="text"
-              value={editItem.image_url || ""}
-              onChange={(e) => setEditItem({ ...editItem, image_url: e.target.value })}
-              placeholder="Image URL (या नीचे से कई फोटो जोड़ें)"
-              className="w-full border rounded-xl px-3 py-2 text-sm text-gray-900"
-            />
-            <div className="space-y-2 border border-dashed border-teal-300 rounded-xl p-2.5 bg-teal-50/40">
+
+            {/* Multi-Image Gallery Manager */}
+            <div className="rounded-xl border border-dashed border-[#0B4D3C]/40 bg-[#EDF5F1]/60 p-3 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-gray-700">
-                  प्रोडक्ट फोटो ({Array.isArray(editItem.images) ? editItem.images.length : (editItem.image_url ? 1 : 0)})
+                <span className="text-xs font-bold text-[#0B4D3C]">
+                  Product Photos (
+                  {Array.isArray(editItem.images) && editItem.images.length > 0
+                    ? editItem.images.length
+                    : editItem.image_url
+                      ? 1
+                      : 0}
+                  )
                 </span>
-                <label className="cursor-pointer bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">
-                  {uploadingId === "edit" ? "अपलोड..." : "+ फोटो जोड़ें"}
+                <label className="cursor-pointer bg-[#0B4D3C] text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                  {uploadingId === "edit" ? "Uploading..." : "+ Add Photos"}
                   <input
                     type="file"
                     accept="image/*"
@@ -833,21 +935,27 @@ export default function AdminPage() {
                   />
                 </label>
               </div>
-              <div className="flex gap-2 overflow-x-auto pb-1">
+              <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
                 {(Array.isArray(editItem.images) && editItem.images.length > 0
                   ? editItem.images
                   : editItem.image_url
                     ? [editItem.image_url]
                     : []
                 ).map((url, idx) => (
-                  <div key={idx} className="relative w-14 h-14 shrink-0 rounded-lg border bg-white p-0.5">
+                  <div
+                    key={idx}
+                    className="relative w-14 h-14 shrink-0 rounded-lg border bg-white p-0.5"
+                  >
                     <img src={url} alt="" className="w-full h-full object-contain rounded" />
                     <button
                       type="button"
                       onClick={() => {
-                        const base = Array.isArray(editItem.images) && editItem.images.length > 0
-                          ? editItem.images
-                          : editItem.image_url ? [editItem.image_url] : [];
+                        const base =
+                          Array.isArray(editItem.images) && editItem.images.length > 0
+                            ? editItem.images
+                            : editItem.image_url
+                              ? [editItem.image_url]
+                              : [];
                         const next = base.filter((_, i) => i !== idx);
                         setEditItem({ ...editItem, images: next, image_url: next[0] || "" });
                       }}
@@ -859,12 +967,20 @@ export default function AdminPage() {
                 ))}
               </div>
             </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setEditItem(null)} className="px-4 py-2 rounded-xl text-sm font-bold bg-gray-100 text-gray-700">
-                रद्द करें
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setEditItem(null)}
+                className="h-10 px-4 rounded-xl bg-gray-100 text-[#334155] text-xs font-bold"
+              >
+                Cancel
               </button>
-              <button type="submit" className="px-4 py-2 rounded-xl text-sm font-bold bg-teal-700 text-white">
-                सेव करें
+              <button
+                type="submit"
+                className="h-10 px-5 rounded-xl bg-[#0C831F] text-white text-xs font-extrabold flex items-center gap-1"
+              >
+                <Check className="w-4 h-4" /> Save Changes
               </button>
             </div>
           </form>
