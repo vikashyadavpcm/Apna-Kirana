@@ -283,6 +283,7 @@ export default function HomePage() {
   const [cart, setCart] = useState({});
   const [showCheckout, setShowCheckout] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [userAvatar, setUserAvatar] = useState("");
   const [activeProduct, setActiveProduct] = useState(null);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -307,6 +308,7 @@ export default function HomePage() {
         }
       }
       setSavedAddresses(loadSavedAddresses());
+      setUserAvatar(localStorage.getItem("zavik_user_avatar") || "");
       setHasGpsCoords(!!localStorage.getItem("zavik_location_coords"));
       const savedCart = localStorage.getItem("zavik_cart");
       if (savedCart) setCart(JSON.parse(savedCart));
@@ -377,6 +379,10 @@ export default function HomePage() {
         checkLocationPerm();
       }
     };
+    const onAvatarUpdate = () => {
+      try { setUserAvatar(localStorage.getItem("zavik_user_avatar") || ""); } catch {}
+    };
+    window.addEventListener("zavik-avatar-updated", onAvatarUpdate);
     document.addEventListener("visibilitychange", onVisibility);
 
     const onScroll = () => setIsScrolled(window.scrollY > 72);
@@ -384,6 +390,7 @@ export default function HomePage() {
     return () => {
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("zavik-avatar-updated", onAvatarUpdate);
     };
   }, []);
 
@@ -677,7 +684,7 @@ export default function HomePage() {
               className="w-9 h-9 rounded-full bg-white text-[#0B4D3C] flex items-center justify-center shadow-sm"
               aria-label="Profile"
             >
-              <User className="w-4 h-4" />
+              {userAvatar ? <img src={userAvatar} alt="Profile" className="w-full h-full object-cover rounded-full" /> : <User className="w-4 h-4" />}
             </button>
           </div>
         </div>

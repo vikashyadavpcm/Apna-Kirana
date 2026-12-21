@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   User,
@@ -29,8 +29,12 @@ import {
   Cake,
   ChevronDown,
   X,
+  Camera,
+  Image as ImageIcon,
+  Trash2,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import AvatarCropModal from "./AvatarCropModal";
 
 function Row({ Icon, label, right, onClick }) {
   return (
@@ -80,6 +84,11 @@ export default function ProfileView({
   const [myOrders, setMyOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [infoModal, setInfoModal] = useState(null);
+  const [avatar, setAvatar] = useState("");
+  const [showPhotoSheet, setShowPhotoSheet] = useState(false);
+  const [cropSrc, setCropSrc] = useState("");
+  const galleryRef = useRef(null);
+  const cameraRef = useRef(null);
 
   useEffect(() => {
     try {
@@ -87,6 +96,7 @@ export default function ProfileView({
       setName(localStorage.getItem("zavik_user_name") || "");
       setBirthday(localStorage.getItem("zavik_user_birthday") || "");
       setAppearance(localStorage.getItem("zavik_appearance") || "LIGHT");
+      setAvatar(localStorage.getItem("zavik_user_avatar") || "");
     } catch {}
   }, []);
 
@@ -185,13 +195,64 @@ export default function ProfileView({
 
       {/* Top Emerald-Teal Gradient Profile Hero */}
       <div className="bg-gradient-to-b from-[#0B4D3C] via-[#136E56] to-[#F4F6F5] pt-14 pb-6 px-4 text-center">
-        <button
-          type="button"
-          onClick={() => setShowEditProfile(true)}
-          className="w-24 h-24 rounded-full bg-white shadow-md mx-auto flex items-center justify-center border-4 border-white/80"
-        >
-          <User className="w-12 h-12 text-[#334155]" />
-        </button>
+        <div className="relative w-24 h-24 mx-auto">
+          <button
+            type="button"
+            onClick={() => setShowPhotoSheet(true)}
+            className="w-24 h-24 rounded-full bg-white shadow-md flex items-center justify-center border-4 border-white/90 overflow-hidden"
+            aria-label="Change profile photo"
+          >
+            {avatar ? (
+              <img src={avatar} alt="Profile" className="w-full h-full object-cover" />
+            ) : (
+              <User className="w-12 h-12 text-[#334155]" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPhotoSheet(true)}
+            className="absolute -bottom-0.5 -right-0.5 w-8 h-8 rounded-full bg-[#0C831F] text-white border-2 border-white flex items-center justify-center shadow-md"
+            aria-label="Upload photo"
+          >
+            <Camera className="w-4 h-4" />
+          </button>
+        </div>
+
+        <input
+          ref={galleryRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              setShowPhotoSheet(false);
+              setCropSrc(String(reader.result || ""));
+            };
+            reader.readAsDataURL(file);
+          }}
+        />
+        <input
+          ref={cameraRef}
+          type="file"
+          accept="image/*"
+          capture="user"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              setShowPhotoSheet(false);
+              setCropSrc(String(reader.result || ""));
+            };
+            reader.readAsDataURL(file);
+          }}
+        />
         <h1 className="text-[24px] font-black text-[#0F172A] mt-3 leading-tight">
           {name ? name : "Your account"}
         </h1>
@@ -503,6 +564,73 @@ export default function ProfileView({
           </div>
         </div>
       )}
+
+      {/* Gallery / Camera Picker Sheet */}
+      {showPhotoSheet && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 flex items-end md:items-center justify-center p-0 md:p-4"
+          onClick={() => setShowPhotoSheet(false)}
+        >
+          <div
+            className="bg-white w-full max-w-md rounded-t-3xl md:rounded-2xl p-5 space-y-2.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-1">
+              <h3 className="text-[16px] font-black text-[#0F172A]">Profile Photo</h3>
+              <button type="button" onClick={() => setShowPhotoSheet(false)}>
+                <X className="w-5 h-5 text-[#64748B]" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => galleryRef.current?.click()}
+              className="w-full py-3 px-4 rounded-xl bg-[#EDF5F1] text-[#0B4D3C] text-[14px] font-extrabold flex items-center gap-3 hover:bg-[#DFEDE6]"
+            >
+              <ImageIcon className="w-5 h-5" />
+              <span>Choose from Gallery</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => cameraRef.current?.click()}
+              className="w-full py-3 px-4 rounded-xl bg-[#EDF5F1] text-[#0B4D3C] text-[14px] font-extrabold flex items-center gap-3 hover:bg-[#DFEDE6]"
+            >
+              <Camera className="w-5 h-5" />
+              <span>Take a Photo (Camera)</span>
+            </button>
+            {avatar && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAvatar("");
+                  try {
+                    localStorage.removeItem("zavik_user_avatar");
+                    window.dispatchEvent(new Event("zavik-avatar-updated"));
+                  } catch {}
+                  setShowPhotoSheet(false);
+                }}
+                className="w-full py-3 px-4 rounded-xl bg-[#FEF2F2] text-[#DC2626] text-[14px] font-extrabold flex items-center gap-3"
+              >
+                <Trash2 className="w-5 h-5" />
+                <span>Remove Photo</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Circular Crop Modal */}
+      <AvatarCropModal
+        src={cropSrc}
+        onCancel={() => setCropSrc("")}
+        onSave={(dataUrl) => {
+          setAvatar(dataUrl);
+          try {
+            localStorage.setItem("zavik_user_avatar", dataUrl);
+            window.dispatchEvent(new Event("zavik-avatar-updated"));
+          } catch {}
+          setCropSrc("");
+        }}
+      />
 
       {/* Simple Info Popup */}
       {infoModal && (
