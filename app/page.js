@@ -319,30 +319,70 @@ export default function HomePage() {
 
   useEffect(() => {
     const checkLocationPerm = async () => {
+      if (!navigator.geolocation) {
+        setHasGpsCoords(false);
+        setShowLocationPrompt(true);
+        return;
+      }
+
+      const probeLiveGPS = () => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            const mapsUrl = "https://www.google.com/maps?q=" + lat + "," + lng;
+            try {
+              const prev = localStorage.getItem("zavik_location") || "Alwar";
+              localStorage.setItem(
+                "zavik_location_coords",
+                JSON.stringify({ label: prev, lat, lng, mapsUrl })
+              );
+            } catch {}
+            setHasGpsCoords(true);
+            setShowLocationPrompt(false);
+          },
+          () => {
+            // Fires when device GPS is OFF (POSITION_UNAVAILABLE), denied, or timed out
+            setHasGpsCoords(false);
+            setShowLocationPrompt(true);
+          },
+          { enableHighAccuracy: false, timeout: 4500, maximumAge: 10000 }
+        );
+      };
+
       try {
-        const hasCoords = !!localStorage.getItem("zavik_location_coords");
-        const prompted = sessionStorage.getItem("zavik_loc_prompted");
         if (navigator.permissions && navigator.permissions.query) {
           const status = await navigator.permissions.query({ name: "geolocation" });
-          if (status.state === "denied") {
+          if (status.state === "denied" || status.state === "prompt") {
+            setHasGpsCoords(false);
             setShowLocationPrompt(true);
             return;
           }
-          if (status.state === "prompt" && !hasCoords && !prompted) {
-            sessionStorage.setItem("zavik_loc_prompted", "1");
-            setShowLocationPrompt(true);
-          }
-        } else if (!hasCoords && !prompted) {
-          sessionStorage.setItem("zavik_loc_prompted", "1");
-          setShowLocationPrompt(true);
+          // Even if site permission is "granted", device GPS toggle might be OFF!
+          probeLiveGPS();
+        } else {
+          probeLiveGPS();
         }
-      } catch {}
+      } catch {
+        probeLiveGPS();
+      }
     };
+
     checkLocationPerm();
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        checkLocationPerm();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
 
     const onScroll = () => setIsScrolled(window.scrollY > 72);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   useEffect(() => {
