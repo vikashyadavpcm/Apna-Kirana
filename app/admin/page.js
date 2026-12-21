@@ -512,7 +512,7 @@ export default function AdminPage() {
                           {u.name || "Guest User"} {u.phone ? "(" + u.phone + ")" : ""}
                         </p>
                         <p className="text-[11px] font-semibold text-[#64748B]">
-                          {u.device_type || "Device"} ? Visits: {u.visits || 1}
+                          {u.device_type || "Device"} | Visits: {u.visits || 1}
                         </p>
                       </div>
                       <span

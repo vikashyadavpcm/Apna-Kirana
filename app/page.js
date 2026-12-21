@@ -300,6 +300,9 @@ export default function HomePage() {
   useEffect(() => {
     const trackAppUser = async (forceInstalled) => {
       try {
+        const ua = navigator.userAgent || "";
+        if (/headless|bot|crawler|spider|vercel/i.test(ua)) return;
+
         let deviceId = localStorage.getItem("zavik_device_id");
         if (!deviceId) {
           deviceId = "dev_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -310,15 +313,14 @@ export default function HomePage() {
           (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
           window.navigator.standalone === true;
 
-        const ua = navigator.userAgent || "";
         const deviceType = /android/i.test(ua)
           ? "Android"
           : /iphone|ipad|ipod/i.test(ua)
           ? "iPhone/iPad"
           : "Desktop";
 
-        const phone = localStorage.getItem("zavik_user_phone") || "";
-        const name = localStorage.getItem("zavik_user_name") || "";
+        const phone = (localStorage.getItem("zavik_user_phone") || "").trim();
+        const name = (localStorage.getItem("zavik_user_name") || "").trim();
         let locLabel = localStorage.getItem("zavik_location") || "";
         try {
           const parsedLoc = JSON.parse(locLabel);
@@ -347,7 +349,7 @@ export default function HomePage() {
             device_type: deviceType,
             location_label: locLabel,
             maps_url: mapsUrl,
-            visits: existing ? Number(existing.visits || 0) + 1 : 1,
+            visits: existing ? Number(existing.visits || 0) + (forceInstalled === "sync" ? 0 : 1) : 1,
             last_seen: new Date().toISOString(),
           },
           { onConflict: "device_id" }
@@ -355,8 +357,10 @@ export default function HomePage() {
       } catch {}
     };
 
+    window.zavikSyncUser = () => trackAppUser("sync");
     trackAppUser(false);
     const onInstalled = () => trackAppUser(true);
+    window.addEventListener("zavik-avatar-updated", () => trackAppUser("sync"));
     window.addEventListener("appinstalled", onInstalled);
     return () => window.removeEventListener("appinstalled", onInstalled);
   }, []);
@@ -570,6 +574,7 @@ export default function HomePage() {
         setLocation(label);
         setHasGpsCoords(true);
         setSavedAddresses(upsertSavedAddress({ label: "Home", address: label, lat, lng, mapsUrl }));
+        if (typeof window !== "undefined" && window.zavikSyncUser) window.zavikSyncUser();
         setDetectingLoc(false);
         setLocError("");
         setShowLocationPrompt(false);
@@ -615,6 +620,7 @@ export default function HomePage() {
             setLocation(item.address);
             try {
               localStorage.setItem("zavik_location", item.address);
+            if (typeof window !== "undefined" && window.zavikSyncUser) window.zavikSyncUser();
               if (item.lat && item.lng) {
                 localStorage.setItem(
                   "zavik_location_coords",
@@ -633,7 +639,8 @@ export default function HomePage() {
           onSaveNewAddress={(entry) => {
             setSavedAddresses(upsertSavedAddress(entry));
             setLocation(entry.address);
-            try { localStorage.setItem("zavik_location", entry.address); } catch {}
+            try { localStorage.setItem("zavik_location", entry.address);
+            if (typeof window !== "undefined" && window.zavikSyncUser) window.zavikSyncUser(); } catch {}
             setShowLocationModal(false);
           }}
           onDeleteAddress={(id) => setSavedAddresses(removeSavedAddress(id))}

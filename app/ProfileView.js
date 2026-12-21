@@ -277,6 +277,7 @@ export default function ProfileView({
       avatar_url: avatar,
       appearance,
     });
+    if (typeof window !== "undefined" && window.zavikSyncUser) window.zavikSyncUser();
     setShowEditProfile(false);
   };
 
