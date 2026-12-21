@@ -37,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head><script dangerouslySetInnerHTML={{ __html: "try{var t=(localStorage.getItem('zavik_appearance')||'LIGHT').toLowerCase();document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}" }} /></head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

@@ -8,6 +8,7 @@ import {
   Wallet,
   MessageCircleQuestion,
   Sun,
+  Moon,
   SlidersHorizontal,
   BookOpen,
   Utensils,
@@ -117,6 +118,7 @@ export default function ProfileView({
   const [name, setName] = useState("");
   const [birthday, setBirthday] = useState("");
   const [appearance, setAppearance] = useState("LIGHT");
+  const [showAppearanceModal, setShowAppearanceModal] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   const [showEditProfile, setShowEditProfile] = useState(false);
@@ -142,7 +144,9 @@ export default function ProfileView({
       setPhone(localStorage.getItem("zavik_user_phone") || "");
       setName(localStorage.getItem("zavik_user_name") || "");
       setBirthday(localStorage.getItem("zavik_user_birthday") || "");
-      setAppearance(localStorage.getItem("zavik_appearance") || "LIGHT");
+      const savedTheme = (localStorage.getItem("zavik_appearance") || "LIGHT").toUpperCase() === "DARK" ? "DARK" : "LIGHT";
+      setAppearance(savedTheme);
+      document.documentElement.setAttribute("data-theme", savedTheme === "DARK" ? "dark" : "light");
       setAvatar(localStorage.getItem("zavik_user_avatar") || "");
     } catch {}
   }, []);
@@ -216,7 +220,9 @@ export default function ProfileView({
           setAppearance(serverData.appearance || "LIGHT");
           localStorage.setItem("zavik_user_name", serverData.name || "");
           localStorage.setItem("zavik_user_birthday", serverData.birthday || "");
-          localStorage.setItem("zavik_appearance", serverData.appearance || "LIGHT");
+          const restoredTheme = String(serverData.appearance || "LIGHT").toUpperCase() === "DARK" ? "DARK" : "LIGHT";
+          localStorage.setItem("zavik_appearance", restoredTheme);
+          document.documentElement.setAttribute("data-theme", restoredTheme === "DARK" ? "dark" : "light");
           if (serverData.avatar_url) {
             localStorage.setItem("zavik_user_avatar", serverData.avatar_url);
           } else {
@@ -534,11 +540,15 @@ export default function ProfileView({
         {/* Appearance */}
         <SectionCard>
           <Row
-            Icon={Sun}
+            Icon={appearance === "DARK" ? Moon : Sun}
             label="Appearance"
             right={
               <span className="text-[11.5px] font-extrabold text-[#0B4D3C] flex items-center gap-0.5">
                 {appearance} <ChevronDown className="w-3.5 h-3.5" />
+              </span>
+            }
+            onClick={() => setShowAppearanceModal(true)}
+          />
               </span>
             }
             onClick={() => {
@@ -957,6 +967,72 @@ export default function ProfileView({
           setCropSrc("");
         }}
       />
+
+      {/* Manual Light / Dark Appearance Picker */}
+      {showAppearanceModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 flex items-end md:items-center justify-center p-0 md:p-4"
+          onClick={() => setShowAppearanceModal(false)}
+        >
+          <div
+            className="bg-white w-full max-w-sm rounded-t-3xl md:rounded-2xl p-5 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-[16px] font-black text-[#0F172A]">Choose Theme</h3>
+              <button type="button" onClick={() => setShowAppearanceModal(false)}>
+                <X className="w-5 h-5 text-[#64748B]" />
+              </button>
+            </div>
+            <p className="text-[12px] text-[#64748B]">
+              Your selected theme stays locked until you change it manually.
+            </p>
+            {[
+              { id: "LIGHT", title: "Light Mode", sub: "Bright & clean Zavik look", Icon: Sun },
+              { id: "DARK", title: "Dark Mode", sub: "Easy on the eyes emerald-dark look", Icon: Moon },
+            ].map(({ id, title, sub, Icon }) => {
+              const active = appearance === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setAppearance(id);
+                    try {
+                      localStorage.setItem("zavik_appearance", id);
+                      document.documentElement.setAttribute("data-theme", id === "DARK" ? "dark" : "light");
+                    } catch {}
+                    if (typeof syncProfileToServer === "function") {
+                      syncProfileToServer({ phone, name, birthday, avatar_url: avatar, appearance: id });
+                    }
+                    setShowAppearanceModal(false);
+                  }}
+                  className={
+                    "w-full p-3.5 rounded-2xl border flex items-center gap-3 text-left transition " +
+                    (active
+                      ? "border-[#0C831F] bg-[#EDF5F1] ring-1 ring-[#0C831F]/30"
+                      : "border-[#E6EEEA] bg-white")
+                  }
+                >
+                  <div className="w-10 h-10 rounded-xl bg-[#0B4D3C] text-[#F6D48A] flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[14px] font-black text-[#0F172A]">{title}</p>
+                    <p className="text-[11.5px] text-[#64748B]">{sub}</p>
+                  </div>
+                  <span
+                    className={
+                      "w-4 h-4 rounded-full border-2 " +
+                      (active ? "border-[#0C831F] bg-[#0C831F]" : "border-[#94A3B8]")
+                    }
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Simple Info Popup */}
       {infoModal && (

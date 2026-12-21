@@ -107,3 +107,127 @@ img {
 .fixed.bottom-0 {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
+
+
+/* === ZAVIK MANUAL DARK THEME START === */
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  background-color: #0b1210 !important;
+  color: #f1f5f9 !important;
+  color-scheme: dark;
+}
+
+/* Surfaces & Cards */
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/95 {
+  background-color: #131f1c !important;
+}
+html[data-theme="dark"] .bg-\[\#FFFFFF\],
+html[data-theme="dark"] .bg-\[\#F5F7FA\],
+html[data-theme="dark"] .bg-\[\#F5F7F6\],
+html[data-theme="dark"] .bg-\[\#F4F6F5\],
+html[data-theme="dark"] .bg-\[\#F4F7F5\],
+html[data-theme="dark"] .bg-\[\#F8FAF9\],
+html[data-theme="dark"] .bg-slate-50,
+html[data-theme="dark"] .bg-gray-50 {
+  background-color: #0d1614 !important;
+}
+html[data-theme="dark"] .bg-\[\#EDF5F1\],
+html[data-theme="dark"] .bg-\[\#EDF4F8\],
+html[data-theme="dark"] .bg-\[\#E6F4EE\],
+html[data-theme="dark"] .bg-\[\#E8F1F8\],
+html[data-theme="dark"] .bg-\[\#E9F5EE\],
+html[data-theme="dark"] .bg-\[\#EBF1FA\],
+html[data-theme="dark"] .bg-\[\#E6F3F6\] {
+  background-color: #192a25 !important;
+}
+html[data-theme="dark"] .bg-\[\#FDF3E3\],
+html[data-theme="dark"] .bg-\[\#F9F3E5\],
+html[data-theme="dark"] .bg-\[\#FBF5DC\],
+html[data-theme="dark"] .bg-\[\#FDF6DC\] {
+  background-color: #262318 !important;
+}
+html[data-theme="dark"] .bg-\[\#EFEBF8\],
+html[data-theme="dark"] .bg-\[\#F5EBF5\],
+html[data-theme="dark"] .bg-\[\#FCEEEB\] {
+  background-color: #221d28 !important;
+}
+
+/* Borders & Dividers */
+html[data-theme="dark"] .border-\[\#E2EAE6\],
+html[data-theme="dark"] .border-\[\#E6EEEA\],
+html[data-theme="dark"] .border-\[\#E6EBF1\],
+html[data-theme="dark"] .border-\[\#DCE8E2\],
+html[data-theme="dark"] .border-gray-100,
+html[data-theme="dark"] .border-gray-200,
+html[data-theme="dark"] .border-\[\#E2E8F0\] {
+  border-color: #22352f !important;
+}
+html[data-theme="dark"] .divide-\[\#F1F5F3\] > :not([hidden]) ~ :not([hidden]),
+html[data-theme="dark"] .divide-\[\#EFF3F1\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1f302b !important;
+}
+
+/* Typography */
+html[data-theme="dark"] .text-\[\#0F172A\],
+html[data-theme="dark"] .text-\[\#1E293B\],
+html[data-theme="dark"] .text-gray-900,
+html[data-theme="dark"] .text-gray-800 {
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .text-\[\#334155\],
+html[data-theme="dark"] .text-\[\#475569\],
+html[data-theme="dark"] .text-gray-600,
+html[data-theme="dark"] .text-gray-500 {
+  color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .text-\[\#64748B\],
+html[data-theme="dark"] .text-\[\#94A3B8\] {
+  color: #94a3b8 !important;
+}
+html[data-theme="dark"] .text-\[\#0B4D3C\] {
+  color: #6ee7b7 !important;
+}
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  color: #f1f5f9 !important;
+  background-color: #0f1a17;
+}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Keep light product packshot windows readable */
+html[data-theme="dark"] img.object-contain {
+  background-color: #ffffff;
+  border-radius: 10px;
+}
+
+/* Sticky mobile header fade & Profile hero */
+html[data-theme="dark"] .to-\[\#E6F4EE\],
+html[data-theme="dark"] .from-\[\#D7EEE5\],
+html[data-theme="dark"] .from-\[\#E6F4EE\] {
+  --tw-gradient-from: #0d211c !important;
+  --tw-gradient-to: #0b1210 !important;
+}
+html[data-theme="dark"] .via-\[\#F2F9F6\],
+html[data-theme="dark"] .to-white,
+html[data-theme="dark"] .to-\[\#F4F6F5\] {
+  --tw-gradient-via: #0e1a17 !important;
+  --tw-gradient-to: #0b1210 !important;
+}
+html[data-theme="dark"] .from-\[\#FFF9EA\] {
+  --tw-gradient-from: #222014 !important;
+  --tw-gradient-via: #2a2515 !important;
+  --tw-gradient-to: #332c17 !important;
+}
+html[data-theme="dark"] .bg-\[\#FCE8EC\] {
+  background-color: #2f1a20 !important;
+  border-color: #4f2531 !important;
+}
+html[data-theme="dark"] .text-\[\#CBD5D0\] {
+  color: #263a34 !important;
+}
+/* === ZAVIK MANUAL DARK THEME END === */
