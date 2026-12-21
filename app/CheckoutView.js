@@ -148,7 +148,18 @@ export default function CheckoutView({
       const payload = {
         customer_name: name.trim() || "Customer",
         phone: phone.trim(),
-        address: locLabel + (notes.length ? ` | [${notes.join(", ")}]` : ""),
+        address: (() => {
+          let gpsPart = "";
+          try {
+            const rawCoords = localStorage.getItem("zavik_location_coords");
+            if (rawCoords) {
+              const c = JSON.parse(rawCoords);
+              if (c && c.mapsUrl) gpsPart = " | GPS: " + c.mapsUrl;
+              else if (c && c.lat && c.lng) gpsPart = " | GPS: https://www.google.com/maps?q=" + c.lat + "," + c.lng;
+            }
+          } catch {}
+          return locLabel + (notes.length ? " | [" + notes.join(", ") + "]" : "") + gpsPart;
+        })(),
         items: cartItems.map((c) => ({
           id: c.id,
           name: c.name,
@@ -163,6 +174,37 @@ export default function CheckoutView({
 
       const { error } = await supabase.from("orders").insert([payload]);
       if (error) throw error;
+      try {
+        const rawSaved = localStorage.getItem("zavik_saved_addresses");
+        const savedList = rawSaved ? JSON.parse(rawSaved) : [];
+        const cleanAddr = String(locLabel || "").trim();
+        if (cleanAddr) {
+          let lat = null, lng = null, mapsUrl = "";
+          try {
+            const rawCoords = localStorage.getItem("zavik_location_coords");
+            if (rawCoords) {
+              const c = JSON.parse(rawCoords);
+              lat = c?.lat ?? null;
+              lng = c?.lng ?? null;
+              mapsUrl = c?.mapsUrl || (lat && lng ? "https://www.google.com/maps?q=" + lat + "," + lng : "");
+            }
+          } catch {}
+          const filtered = (Array.isArray(savedList) ? savedList : []).filter(
+            (x) => String(x.address || "").trim().toLowerCase() !== cleanAddr.toLowerCase()
+          );
+          const next = [{
+            id: "addr_" + Date.now(),
+            label: "Home",
+            address: cleanAddr,
+            phone: phone.trim(),
+            lat,
+            lng,
+            mapsUrl,
+            lastUsedAt: Date.now(),
+          }, ...filtered].slice(0, 15);
+          localStorage.setItem("zavik_saved_addresses", JSON.stringify(next));
+        }
+      } catch {}
       onOrderSuccess();
     } catch (err) {
       alert("ऑर्डर में समस्या आई: " + (err.message || err));

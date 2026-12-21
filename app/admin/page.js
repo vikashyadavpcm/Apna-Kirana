@@ -531,9 +531,13 @@ export default function AdminPage() {
                 {filteredOrders.map((ord) => {
                   const status = ord.status || "Pending";
                   const itemsList = Array.isArray(ord.items) ? ord.items : [];
-                  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                    ord.address || "Alwar, Rajasthan"
-                  )}`;
+                  const rawAddr = ord.address || "";
+                  const gpsMatch = rawAddr.match(/https://www.google.com/maps?q=[d.,-]+/);
+                  const hasExactGps = !!gpsMatch;
+                  const cleanDisplayAddr = rawAddr.replace(/s*|s*GPS:s*https://www.google.com/maps?q=[d.,-]+/, "");
+                  const mapsUrl = gpsMatch
+                    ? gpsMatch[0]
+                    : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(cleanDisplayAddr || "Alwar, Rajasthan");
                   const cleanPhone = (ord.phone || "").replace(/\D/g, "");
                   const waUrl = `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(
                     `Hello ${ord.customer_name || ""}, your Zavik order of ₹${ord.total_amount} is ${status}.`
@@ -577,7 +581,14 @@ export default function AdminPage() {
 
                       <div className="text-xs text-[#334155] bg-[#F8FAFC] border border-[#EEF2F6] rounded-xl p-2.5 flex items-start gap-2">
                         <MapPin className="w-4 h-4 text-[#0B4D3C] shrink-0 mt-0.5" />
-                        <span className="leading-snug">{ord.address || "No address provided"}</span>
+                        <span className="leading-snug">
+                          {cleanDisplayAddr || "No address provided"}
+                          {hasExactGps && (
+                            <span className="ml-2 inline-block text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                              Exact GPS Pin
+                            </span>
+                          )}
+                        </span>
                       </div>
 
                       {itemsList.length > 0 && (
