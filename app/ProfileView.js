@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import AvatarCropModal from "./AvatarCropModal";
+import AboutLegalView from "./AboutLegalView";
 
 function Row({ Icon, label, right, onClick }) {
   return (
@@ -130,6 +131,7 @@ export default function ProfileView({
   const [otpError, setOtpError] = useState("");
   const [otpCooldown, setOtpCooldown] = useState(0);
   const [showOrders, setShowOrders] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
   const [myOrders, setMyOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [infoModal, setInfoModal] = useState(null);
@@ -386,6 +388,10 @@ export default function ProfileView({
     }
   };
 
+  if (showAbout) {
+    return <AboutLegalView onBack={() => setShowAbout(false)} />;
+  }
+
   return (
     <div className="min-h-screen bg-[#F4F6F5] pb-10">
       {/* Sticky Top Header (turns crisp white on scroll just like Blinkit) */}
@@ -638,7 +644,7 @@ export default function ProfileView({
           <Row
             Icon={Info}
             label="About us"
-            onClick={() => comingSoon("About Zavik", "Zavik - Alwar's 10-minute doorstep grocery delivery app.")}
+            onClick={() => setShowAbout(true)}
           />
           <Row
             Icon={Store}
