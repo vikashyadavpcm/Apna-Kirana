@@ -37,6 +37,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import AvatarCropModal from "./AvatarCropModal";
 import AboutLegalView from "./AboutLegalView";
+import ContentPreferencesView from "./ContentPreferencesView";
 
 function Row({ Icon, label, right, onClick }) {
   return (
@@ -132,6 +133,7 @@ export default function ProfileView({
   const [otpCooldown, setOtpCooldown] = useState(0);
   const [showOrders, setShowOrders] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [showContentPrefs, setShowContentPrefs] = useState(false);
   const [myOrders, setMyOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [infoModal, setInfoModal] = useState(null);
@@ -388,6 +390,10 @@ export default function ProfileView({
     }
   };
 
+  if (showContentPrefs) {
+    return <ContentPreferencesView onBack={() => setShowContentPrefs(false)} />;
+  }
+
   if (showAbout) {
     return <AboutLegalView onBack={() => setShowAbout(false)} />;
   }
@@ -563,7 +569,7 @@ export default function ProfileView({
           <Row
             Icon={SlidersHorizontal}
             label="Content preferences"
-            onClick={() => comingSoon("Content preferences", "Language: English categories with 10-minute Alwar delivery.")}
+            onClick={() => setShowContentPrefs(true)}
           />
         </SectionCard>
 
