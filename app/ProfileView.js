@@ -68,6 +68,46 @@ function SectionCard({ title, children }) {
   );
 }
 
+async function syncProfileToServer(payload) {
+  const cleanPhone = String(payload.phone || "").replace(/\D/g, "").slice(-10);
+  if (cleanPhone.length < 10) return;
+  let savedAddresses = [];
+  try {
+    const raw = localStorage.getItem("zavik_saved_addresses");
+    savedAddresses = raw ? JSON.parse(raw) : [];
+  } catch {}
+  try {
+    await supabase.from("customer_profiles").upsert(
+      {
+        phone: cleanPhone,
+        name: payload.name || "",
+        birthday: payload.birthday || "",
+        avatar_url: payload.avatar_url || "",
+        appearance: payload.appearance || "LIGHT",
+        saved_addresses: Array.isArray(savedAddresses) ? savedAddresses : [],
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "phone" }
+    );
+  } catch {}
+}
+
+async function fetchProfileFromServer(phoneInput) {
+  const cleanPhone = String(phoneInput || "").replace(/\D/g, "").slice(-10);
+  if (cleanPhone.length < 10) return null;
+  try {
+    const { data, error } = await supabase
+      .from("customer_profiles")
+      .select("*")
+      .eq("phone", cleanPhone)
+      .maybeSingle();
+    if (error || !data) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 export default function ProfileView({
   onBack,
   onOpenAddressBook,
@@ -80,6 +120,9 @@ export default function ProfileView({
   const [scrolled, setScrolled] = useState(false);
 
   const [showEditProfile, setShowEditProfile] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
+  const [loginPhone, setLoginPhone] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
   const [showOrders, setShowOrders] = useState(false);
   const [myOrders, setMyOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -106,13 +149,22 @@ export default function ProfileView({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const saveProfile = (e) => {
+  const saveProfile = async (e) => {
     e.preventDefault();
+    const cleanPhone = String(phone || "").replace(/\D/g, "").slice(-10);
+    setPhone(cleanPhone);
     try {
-      localStorage.setItem("zavik_user_phone", phone.trim());
+      localStorage.setItem("zavik_user_phone", cleanPhone);
       localStorage.setItem("zavik_user_name", name.trim());
       localStorage.setItem("zavik_user_birthday", birthday.trim());
     } catch {}
+    await syncProfileToServer({
+      phone: cleanPhone,
+      name: name.trim(),
+      birthday: birthday.trim(),
+      avatar_url: avatar,
+      appearance,
+    });
     setShowEditProfile(false);
   };
 
@@ -159,16 +211,70 @@ export default function ProfileView({
     setInfoModal({ title, body });
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (phone) {
+      await syncProfileToServer({ phone, name, birthday, avatar_url: avatar, appearance });
+    }
     try {
       localStorage.removeItem("zavik_user_phone");
       localStorage.removeItem("zavik_user_name");
       localStorage.removeItem("zavik_user_birthday");
+      localStorage.removeItem("zavik_user_avatar");
+      window.dispatchEvent(new Event("zavik-avatar-updated"));
     } catch {}
     setPhone("");
     setName("");
     setBirthday("");
-    setInfoModal({ title: "Logged out", body: "Your local profile details have been cleared." });
+    setAvatar("");
+    setInfoModal({
+      title: "Logged out safely",
+      body: "Aapka data server par surakshit hai. Dubara us mobile number se login karte hi sab detail wapas aa jayegi.",
+    });
+  };
+
+  const handleLoginSubmit = async (e) => {
+    e.preventDefault();
+    const cleanPhone = String(loginPhone || "").replace(/\D/g, "").slice(-10);
+    if (cleanPhone.length < 10) {
+      setInfoModal({ title: "Invalid number", body: "Please enter a valid 10-digit mobile number." });
+      return;
+    }
+    setLoggingIn(true);
+    const serverData = await fetchProfileFromServer(cleanPhone);
+    setPhone(cleanPhone);
+    try {
+      localStorage.setItem("zavik_user_phone", cleanPhone);
+      if (serverData) {
+        setName(serverData.name || "");
+        setBirthday(serverData.birthday || "");
+        setAvatar(serverData.avatar_url || "");
+        setAppearance(serverData.appearance || "LIGHT");
+        localStorage.setItem("zavik_user_name", serverData.name || "");
+        localStorage.setItem("zavik_user_birthday", serverData.birthday || "");
+        localStorage.setItem("zavik_appearance", serverData.appearance || "LIGHT");
+        if (serverData.avatar_url) {
+          localStorage.setItem("zavik_user_avatar", serverData.avatar_url);
+        } else {
+          localStorage.removeItem("zavik_user_avatar");
+        }
+        if (Array.isArray(serverData.saved_addresses) && serverData.saved_addresses.length > 0) {
+          localStorage.setItem("zavik_saved_addresses", JSON.stringify(serverData.saved_addresses));
+        }
+        window.dispatchEvent(new Event("zavik-avatar-updated"));
+      }
+    } catch {}
+    setLoggingIn(false);
+    setShowLogin(false);
+    setLoginPhone("");
+    if (serverData) {
+      setInfoModal({
+        title: "Welcome back!",
+        body: "Aapki purani profile, photo aur saved addresses server se wapas aa gaye hain.",
+      });
+    } else {
+      await syncProfileToServer({ phone: cleanPhone, name: "", birthday: "", avatar_url: "", appearance });
+      setShowEditProfile(true);
+    }
   };
 
   return (
@@ -258,10 +364,10 @@ export default function ProfileView({
         </h1>
         <button
           type="button"
-          onClick={() => setShowEditProfile(true)}
-          className="text-[13.5px] font-semibold text-[#334155] mt-0.5"
+          onClick={() => (phone ? setShowEditProfile(true) : setShowLogin(true))}
+          className="text-[13.5px] font-extrabold text-[#0B4D3C] mt-0.5"
         >
-          {phone ? phone : "Tap to add your name & phone"}
+          {phone ? phone : "Login with mobile number >"}
         </button>
 
         {/* Birthday Banner */}
@@ -454,7 +560,7 @@ export default function ProfileView({
 
         {/* Log out */}
         <SectionCard>
-          <Row Icon={LogOut} label="Log out" onClick={handleLogout} />
+          <Row Icon={LogOut} label={phone ? "Log out" : "Login with mobile number"} onClick={phone ? handleLogout : () => setShowLogin(true)} />
         </SectionCard>
 
         {/* Footer */}
@@ -463,6 +569,45 @@ export default function ProfileView({
           <p className="text-[11px] font-bold text-[#94A3B8]">v1.0.0</p>
         </div>
       </div>
+
+      {/* Login by Mobile Number Modal */}
+      {showLogin && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 flex items-end md:items-center justify-center p-0 md:p-4"
+          onClick={() => setShowLogin(false)}
+        >
+          <form
+            onSubmit={handleLoginSubmit}
+            className="bg-white w-full max-w-md rounded-t-3xl md:rounded-2xl p-5 space-y-3.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-[16px] font-black text-[#0F172A]">Login / Restore Account</h3>
+              <button type="button" onClick={() => setShowLogin(false)}>
+                <X className="w-5 h-5 text-[#64748B]" />
+              </button>
+            </div>
+            <p className="text-[12.5px] text-[#475569]">
+              Enter your 10-digit mobile number to automatically restore your saved name, photo, addresses & orders.
+            </p>
+            <input
+              type="tel"
+              required
+              value={loginPhone}
+              onChange={(e) => setLoginPhone(e.target.value)}
+              placeholder="10-digit mobile number"
+              className="w-full border border-[#DCE8E2] rounded-xl px-3.5 py-3 text-sm font-semibold"
+            />
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="w-full py-3 rounded-xl bg-[#0C831F] text-white text-sm font-black disabled:opacity-60"
+            >
+              {loggingIn ? "Restoring account..." : "Continue"}
+            </button>
+          </form>
+        </div>
+      )}
 
       {/* Edit Profile Modal */}
       {showEditProfile && (
@@ -628,6 +773,7 @@ export default function ProfileView({
             localStorage.setItem("zavik_user_avatar", dataUrl);
             window.dispatchEvent(new Event("zavik-avatar-updated"));
           } catch {}
+          syncProfileToServer({ phone, name, birthday, avatar_url: dataUrl, appearance });
           setCropSrc("");
         }}
       />
