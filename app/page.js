@@ -33,6 +33,11 @@ import { supabase } from "@/lib/supabase";
 import CheckoutView from "./CheckoutView";
 import ProductGalleryModal from "./ProductGalleryModal";
 import LocationPermissionModal from "./LocationPermissionModal";
+import LocationPickerSheet, {
+  loadSavedAddresses,
+  upsertSavedAddress,
+  removeSavedAddress,
+} from "./LocationPickerSheet";
 
 const QUICK_LOCATIONS = [
   "Basant Vihar, Alwar",
@@ -285,6 +290,8 @@ export default function HomePage() {
   const [showLocationPrompt, setShowLocationPrompt] = useState(false);
   const [detectingLoc, setDetectingLoc] = useState(false);
   const [locError, setLocError] = useState("");
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [hasGpsCoords, setHasGpsCoords] = useState(false);
 
   useEffect(() => {
     try {
@@ -297,6 +304,8 @@ export default function HomePage() {
           setLocation(savedLoc);
         }
       }
+      setSavedAddresses(loadSavedAddresses());
+      setHasGpsCoords(!!localStorage.getItem("zavik_location_coords"));
       const savedCart = localStorage.getItem("zavik_cart");
       if (savedCart) setCart(JSON.parse(savedCart));
     } catch {}
@@ -445,6 +454,8 @@ export default function HomePage() {
           );
         } catch {}
         setLocation(label);
+        setHasGpsCoords(true);
+        setSavedAddresses(upsertSavedAddress({ label: "Home", address: label, lat, lng, mapsUrl }));
         setDetectingLoc(false);
         setLocError("");
         setShowLocationPrompt(false);
@@ -1170,66 +1181,50 @@ export default function HomePage() {
         ))}
       </nav>
 
-      {/* === LOCATION MODAL === */}
-      {showLocationModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/45 flex items-end md:items-center justify-center p-0 md:p-4"
-          onClick={() => setShowLocationModal(false)}
-        >
-          <div
-            className="bg-white w-full max-w-md rounded-t-3xl md:rounded-2xl p-5 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-[#0F172A]">Change Location</h3>
-              <button type="button" onClick={() => setShowLocationModal(false)}>
-                <X className="w-5 h-5 text-[#64748B]" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={detectGPS}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#0C831F] text-white text-xs font-extrabold flex items-center justify-center gap-2"
-            >
-              <Navigation className="w-4 h-4" /> Detect my location
-            </button>
-
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="Type your area / street..."
-                value={customAddr}
-                onChange={(e) => setCustomAddr(e.target.value)}
-                className="flex-1 border border-[#E2EAE6] rounded-xl px-3 py-2 text-sm"
-              />
-              <button
-                type="button"
-                onClick={() => customAddr.trim() && saveLocation(customAddr.trim())}
-                className="px-4 rounded-xl bg-[#0B4D3C] text-white text-xs font-extrabold"
-              >
-                Save
-              </button>
-            </div>
-
-            <div className="space-y-1.5">
-              <p className="text-[11px] font-bold text-[#64748B] uppercase">Popular Areas</p>
-              <div className="flex flex-wrap gap-2">
-                {QUICK_LOCATIONS.map((loc) => (
-                  <button
-                    key={loc}
-                    type="button"
-                    onClick={() => saveLocation(loc)}
-                    className="px-3 py-1.5 rounded-full border border-[#E2EAE6] text-xs font-semibold text-[#334155] hover:border-[#0B4D3C] hover:text-[#0B4D3C] flex items-center gap-1"
-                  >
-                    <MapPin className="w-3 h-3" /> {loc}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* === BLINKIT-STYLE MANUAL LOCATION PICKER SHEET === */}
+      <LocationPickerSheet
+        open={showLocationModal}
+        activeLocation={location}
+        hasGpsCoords={hasGpsCoords}
+        detecting={detectingLoc}
+        quickLocations={QUICK_LOCATIONS}
+        savedAddresses={savedAddresses}
+        onClose={() => setShowLocationModal(false)}
+        onEnableGPS={detectGPS}
+        onSelectAddress={(item) => {
+          const nextList = upsertSavedAddress(item);
+          setSavedAddresses(nextList);
+          setLocation(item.address);
+          try {
+            localStorage.setItem("zavik_location", item.address);
+            if (item.lat && item.lng) {
+              localStorage.setItem(
+                "zavik_location_coords",
+                JSON.stringify({
+                  label: item.address,
+                  lat: item.lat,
+                  lng: item.lng,
+                  mapsUrl: item.mapsUrl || ("https://www.google.com/maps?q=" + item.lat + "," + item.lng),
+                })
+              );
+              setHasGpsCoords(true);
+            }
+          } catch {}
+          setShowLocationModal(false);
+        }}
+        onSaveNewAddress={(entry) => {
+          const nextList = upsertSavedAddress(entry);
+          setSavedAddresses(nextList);
+          setLocation(entry.address);
+          try {
+            localStorage.setItem("zavik_location", entry.address);
+          } catch {}
+          setShowLocationModal(false);
+        }}
+        onDeleteAddress={(id) => {
+          setSavedAddresses(removeSavedAddress(id));
+        }}
+      />
 
       {/* === BLINKIT-STYLE LOCATION PERMISSION POPUP === */}
       <LocationPermissionModal
