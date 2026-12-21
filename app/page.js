@@ -56,7 +56,7 @@ const CATEGORY_SECTIONS = [
   {
     title: "Grocery & Kitchen",
     items: [
-      { name: "Vegetables & Fruits", img: "/categories/vegetables-fruits.jpg" },
+      { name: "Vegetables & Fruits", img: "/categories/veg-fruits.jpg" },
       { name: "Atta, Rice & Dal", img: "/categories/atta-rice-dal.jpg" },
       { name: "Oil, Ghee & Masala", img: "/categories/oil-ghee-masala.jpg" },
       { name: "Dairy & Bread", img: "/categories/dairy-bread.jpg" },
@@ -84,7 +84,7 @@ const CATEGORY_SECTIONS = [
     items: [
       { name: "Bath & Body", img: "/categories/bath-body.jpg" },
       { name: "Hair", img: "/categories/hair.jpg" },
-      { name: "Skin & Face Care", img: "/categories/skin-face-care.jpg" },
+      { name: "Skin & Face Care", img: "/categories/skin-face.jpg" },
       { name: "Baby Care", img: "/categories/baby-care.jpg" },
     ],
   },
@@ -131,7 +131,7 @@ const BESTSELLER_GROUPS = [
 ];
 
 const SPOTLIGHT_STORES = [
-  { title: "Fresh Store", cat: "Vegetables & Fruits", img: "/categories/vegetables-fruits.jpg", bg: "bg-[#E6F4EE]" },
+  { title: "Fresh Store", cat: "Vegetables & Fruits", img: "/categories/veg-fruits.jpg", bg: "bg-[#E6F4EE]" },
   { title: "Dairy Corner", cat: "Dairy & Bread", img: "/categories/dairy-bread.jpg", bg: "bg-[#E8F1F8]" },
   { title: "Snack Zone", cat: "Snacks & Namkeen", img: "/categories/snacks-namkeen.jpg", bg: "bg-[#FDF3E3]" },
   { title: "Home Care", cat: "Cleaners & Household", img: "/categories/cleaners-household.jpg", bg: "bg-[#EFEBF8]" },
@@ -245,9 +245,9 @@ function ProductCard({ item, qty, onAdd, onRemove, onOpen }) {
         className="text-left px-1 pt-1.5 flex-1 flex flex-col"
       >
         <div className="flex items-baseline gap-1.5">
-          <span className="text-[13px] font-black text-[#0F172A]">?{item.selling_price}</span>
+          <span className="text-[13px] font-black text-[#0F172A]">₹{item.selling_price}</span>
           {Number(item.mrp) > Number(item.selling_price) && (
-            <span className="text-[10px] text-[#94A3B8] line-through">?{item.mrp}</span>
+            <span className="text-[10px] text-[#94A3B8] line-through">₹{item.mrp}</span>
           )}
         </div>
         {off > 0 && (
@@ -285,7 +285,14 @@ export default function HomePage() {
   useEffect(() => {
     try {
       const savedLoc = localStorage.getItem("zavik_location");
-      if (savedLoc) setLocation(savedLoc);
+      if (savedLoc) {
+        try {
+          const parsed = JSON.parse(savedLoc);
+          setLocation(typeof parsed === "string" ? parsed : parsed.label || "Basant Vihar, Alwar");
+        } catch {
+          setLocation(savedLoc);
+        }
+      }
       const savedCart = localStorage.getItem("zavik_cart");
       if (savedCart) setCart(JSON.parse(savedCart));
     } catch {}
@@ -436,7 +443,7 @@ export default function HomePage() {
         >
           <p className="text-sm font-black text-[#0F172A] leading-tight">Delivery in 10 minutes</p>
           <p className="text-xs text-[#475569] flex items-center gap-1 mt-0.5 truncate max-w-[220px]">
-            <span>{location}</span>
+            <span>{typeof location === 'string' ? location : (location?.label || 'Alwar')}</span>
             <ChevronDown className="w-3.5 h-3.5 shrink-0" />
           </p>
         </button>
@@ -460,7 +467,7 @@ export default function HomePage() {
           <ShoppingCart className="w-4 h-4" />
           {totalItems > 0 ? (
             <span>
-              {totalItems} items ? ?{totalAmount}
+              {totalItems} items ? ₹{totalAmount}
             </span>
           ) : (
             <span>My Cart</span>
@@ -485,7 +492,7 @@ export default function HomePage() {
             </div>
             <p className="text-[12px] font-semibold text-white/90 flex items-center gap-1 mt-1 truncate">
               <span className="font-extrabold">HOME</span>
-              <span>- {location}</span>
+              <span>- {typeof location === 'string' ? location : (location?.label || 'Alwar')}</span>
               <ChevronDown className="w-3.5 h-3.5 shrink-0" />
             </p>
           </button>
@@ -493,7 +500,7 @@ export default function HomePage() {
           <div className="flex items-center gap-2 shrink-0 pt-1">
             <div className="bg-white text-[#0B4D3C] rounded-full px-2.5 py-1 flex items-center gap-1 shadow-sm">
               <Wallet className="w-3.5 h-3.5" />
-              <span className="text-[11px] font-black">?0</span>
+              <span className="text-[11px] font-black">₹0</span>
             </div>
             <button
               type="button"
@@ -658,7 +665,7 @@ export default function HomePage() {
                 Freshness at your doorstep
               </p>
               <h1 className="text-[28px] font-black tracking-[0.14em] text-[#0B4D3C] leading-tight mt-0.5">
-                ? WELCOME ?
+                ✦ WELCOME ✦
               </h1>
             </div>
 
@@ -781,7 +788,7 @@ export default function HomePage() {
 
                 <div className="grid grid-cols-4 gap-2 mt-3.5">
                   {[
-                    { title: "Fresh Picks", cat: "Vegetables & Fruits", img: "/categories/vegetables-fruits.jpg" },
+                    { title: "Fresh Picks", cat: "Vegetables & Fruits", img: "/categories/veg-fruits.jpg" },
                     { title: "Sweet Treats", cat: "Sweets & Chocolates", img: "/categories/sweets-chocolates.jpg" },
                     { title: "Snack Box", cat: "Snacks & Namkeen", img: "/categories/snacks-namkeen.jpg" },
                     { title: "Kids Corner", cat: "Kids Corner", img: "/categories/kids-corner.jpg" },
@@ -804,7 +811,7 @@ export default function HomePage() {
 
                 <div className="mt-3 rounded-2xl bg-white/10 border border-[#F6D48A]/35 px-3.5 py-2.5 flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-[12.5px] font-black text-white">Free Delivery on orders ?199+</p>
+                    <p className="text-[12.5px] font-black text-white">Free Delivery on orders ₹199+</p>
                     <p className="text-[10.5px] text-[#F6D48A] font-semibold">Fresh groceries delivered in 10 mins</p>
                   </div>
                   <button
@@ -1033,7 +1040,7 @@ export default function HomePage() {
           <div className="text-left leading-tight">
             <p className="text-[12.5px] font-black">View cart</p>
             <p className="text-[10.5px] text-white/90 font-bold">
-              {totalItems} {totalItems === 1 ? "item" : "items"} ? ?{totalAmount}
+              {totalItems} {totalItems === 1 ? "item" : "items"} ? ₹{totalAmount}
             </p>
           </div>
           <span className="w-7 h-7 rounded-full bg-black/15 flex items-center justify-center">
