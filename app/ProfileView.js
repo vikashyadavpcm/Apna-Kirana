@@ -669,7 +669,8 @@ export default function ProfileView({
 
         {/* Footer */}
         <div className="pt-4 pb-2 text-center">
-          <p className="text-[22px] font-black tracking-tight text-[#CBD5D0]">zavik</p>
+          <img src="/logo.png" alt="Zavik Grocery Wala" className="w-12 h-12 rounded-xl object-contain bg-white border border-[#E6EEEA] p-0.5 mx-auto mb-1" />
+          <p className="text-[15px] font-black tracking-tight text-[#0B4D3C]/60">Zavik Grocery Wala</p>
           <p className="text-[11px] font-bold text-[#94A3B8]">v1.0.0</p>
         </div>
       </div>

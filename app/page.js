@@ -605,9 +605,13 @@ export default function HomePage() {
             setSearch("");
             setActiveNav("home");
           }}
-          className="text-3xl font-black tracking-tight text-[#0B4D3C]"
+          className="flex items-center gap-2 shrink-0"
         >
-          zavik
+          <img src="/logo.png" alt="Zavik Grocery Wala" className="h-12 w-12 rounded-xl object-contain bg-white border border-[#E2EAE6] p-0.5" />
+          <div className="text-left leading-none">
+            <span className="block text-2xl font-black tracking-tight text-[#0B4D3C]">Zavik</span>
+            <span className="block text-[9.5px] font-extrabold tracking-widest text-[#0C831F] uppercase">Grocery Wala</span>
+          </div>
         </button>
 
         <div className="h-10 w-px bg-[#E2EAE6]" />
@@ -1178,9 +1182,10 @@ export default function HomePage() {
                   <Heart className="inline-block w-8 h-8 md:w-10 md:h-10 fill-[#EF4444] text-[#EF4444] -mt-2" />
                 </p>
                 <div className="mt-6 pt-5 border-t border-[#E2EAE6] flex items-center justify-between text-[#94A3B8]">
-                  <span className="text-xl font-black tracking-tight text-[#0B4D3C]/40">
-                    zavik
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <img src="/logo.png" alt="Zavik" className="w-9 h-9 rounded-lg object-contain bg-white border border-[#E2EAE6] p-0.5" />
+                    <span className="text-lg font-black tracking-tight text-[#0B4D3C]/70">Zavik</span>
+                  </div>
                   <span className="text-xs font-semibold">? 2026 Zavik ? Built for Alwar</span>
                 </div>
               </div>
