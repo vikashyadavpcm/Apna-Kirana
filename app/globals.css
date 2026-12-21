@@ -205,6 +205,10 @@ html[data-theme="dark"] img.object-contain {
   border-radius: 10px;
 }
 
+html[data-theme="dark"] .text-\[\#0B4D3C\]\/70,
+html[data-theme="dark"] .text-\[\#0B4D3C\]\/60 {
+  color: #86efac !important;
+}
 /* Sticky mobile header fade & Profile hero */
 html[data-theme="dark"] .to-\[\#E6F4EE\],
 html[data-theme="dark"] .from-\[\#D7EEE5\],

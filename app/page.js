@@ -200,7 +200,7 @@ function ProductCard({ item, qty, onAdd, onRemove, onOpen }) {
             loading="lazy"
           />
         ) : (
-          <span className="text-3xl">??</span>
+          <span className="w-8 h-8 rounded-full bg-[#0C831F]/20" />
         )}
         <span className="absolute bottom-2 left-2 flex gap-1">
           <span className="w-1.5 h-1.5 rounded-full bg-[#0B4D3C]" />
@@ -669,7 +669,7 @@ export default function HomePage() {
                 alt="Zavik"
                 className="w-8 h-8 rounded-lg object-contain bg-white p-0.5 shadow-sm shrink-0"
               />
-              <p className="text-[11px] font-bold text-[#F6D48A] leading-none">zavik in</p>
+              <div className="leading-none"><p className="text-[17px] font-black tracking-tight text-[#F6D48A] leading-none">Zavik</p><p className="text-[9.5px] font-extrabold tracking-[0.14em] uppercase text-white/95 mt-0.5 leading-none">Grocery Wala</p></div>
             </div>
             <div className="flex items-center gap-2 mt-0.5">
               <span className="text-[22px] font-black tracking-tight leading-none">10 minutes</span>
@@ -944,7 +944,7 @@ export default function HomePage() {
                                     loading="lazy"
                                   />
                                 ) : (
-                                  <span className="text-xs opacity-40">??</span>
+                                  <span className="w-2.5 h-2.5 rounded-full bg-[#0C831F]/25" />
                                 )}
                               </div>
                             );
@@ -1167,7 +1167,7 @@ export default function HomePage() {
                             {s ? (
                               <img src={s} alt="" className="w-full h-full object-contain p-0.5" />
                             ) : (
-                              <span className="text-[9px]">??</span>
+                              <span className="w-2 h-2 rounded-full bg-[#0C831F]/30" />
                             )}
                           </span>
                         );
@@ -1219,7 +1219,7 @@ export default function HomePage() {
                   {src ? (
                     <img src={src} alt="" className="w-full h-full object-contain p-0.5" />
                   ) : (
-                    <span className="text-[10px]">??</span>
+                    <span className="w-2 h-2 rounded-full bg-[#0C831F]/30" />
                   )}
                 </div>
               );
