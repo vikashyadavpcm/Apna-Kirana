@@ -296,6 +296,71 @@ export default function HomePage() {
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [hasGpsCoords, setHasGpsCoords] = useState(false);
 
+  
+  useEffect(() => {
+    const trackAppUser = async (forceInstalled) => {
+      try {
+        let deviceId = localStorage.getItem("zavik_device_id");
+        if (!deviceId) {
+          deviceId = "dev_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+          localStorage.setItem("zavik_device_id", deviceId);
+        }
+        const standalone =
+          forceInstalled === true ||
+          (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+          window.navigator.standalone === true;
+
+        const ua = navigator.userAgent || "";
+        const deviceType = /android/i.test(ua)
+          ? "Android"
+          : /iphone|ipad|ipod/i.test(ua)
+          ? "iPhone/iPad"
+          : "Desktop";
+
+        const phone = localStorage.getItem("zavik_user_phone") || "";
+        const name = localStorage.getItem("zavik_user_name") || "";
+        let locLabel = localStorage.getItem("zavik_location") || "";
+        try {
+          const parsedLoc = JSON.parse(locLabel);
+          if (parsedLoc && parsedLoc.label) locLabel = parsedLoc.label;
+        } catch {}
+
+        let mapsUrl = "";
+        try {
+          const c = JSON.parse(localStorage.getItem("zavik_location_coords") || "null");
+          if (c && c.mapsUrl) mapsUrl = c.mapsUrl;
+          else if (c && c.lat && c.lng) mapsUrl = "https://www.google.com/maps?q=" + c.lat + "," + c.lng;
+        } catch {}
+
+        const { data: existing } = await supabase
+          .from("app_users")
+          .select("visits,is_installed")
+          .eq("device_id", deviceId)
+          .maybeSingle();
+
+        await supabase.from("app_users").upsert(
+          {
+            device_id: deviceId,
+            phone,
+            name,
+            is_installed: standalone || !!(existing && existing.is_installed),
+            device_type: deviceType,
+            location_label: locLabel,
+            maps_url: mapsUrl,
+            visits: existing ? Number(existing.visits || 0) + 1 : 1,
+            last_seen: new Date().toISOString(),
+          },
+          { onConflict: "device_id" }
+        );
+      } catch {}
+    };
+
+    trackAppUser(false);
+    const onInstalled = () => trackAppUser(true);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => window.removeEventListener("appinstalled", onInstalled);
+  }, []);
+
   useEffect(() => {
     try {
       const savedLoc = localStorage.getItem("zavik_location");

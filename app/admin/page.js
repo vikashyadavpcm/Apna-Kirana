@@ -69,6 +69,7 @@ export default function AdminPage() {
   const [orderSearch, setOrderSearch] = useState("");
 
   const [products, setProducts] = useState([]);
+  const [appUsers, setAppUsers] = useState([]);
   const [productSearch, setProductSearch] = useState("");
   const [uploadingId, setUploadingId] = useState(null);
 
@@ -143,6 +144,13 @@ export default function AdminPage() {
         setOrders(ordData);
       }
       if (prodData) setProducts(prodData);
+      try {
+        const { data: userData } = await supabase
+          .from("app_users")
+          .select("*")
+          .order("last_seen", { ascending: false });
+        if (userData) setAppUsers(userData);
+      } catch {}
     } finally {
       setRefreshing(false);
     }
@@ -447,6 +455,7 @@ export default function AdminPage() {
           {[
             { id: "orders", label: `Orders (${orders.length})`, Icon: ClipboardList },
             { id: "products", label: `Products (${products.length})`, Icon: Package },
+            { id: "users", label: `Users (${appUsers.length})`, Icon: MapPin },
           ].map(({ id, label, Icon }) => {
             const active = tab === id;
             return (
@@ -469,7 +478,80 @@ export default function AdminPage() {
       </header>
 
       <main className="max-w-7xl mx-auto px-3 md:px-6 pt-5 space-y-5">
-        {tab === "orders" ? (
+        {tab === "users" ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {[
+                { label: "Total Devices", value: appUsers.length, color: "text-[#0F172A]" },
+                { label: "Installed App", value: appUsers.filter((u) => u.is_installed).length, color: "text-[#0C831F]" },
+                {
+                  label: "Active Today",
+                  value: appUsers.filter((u) => (u.last_seen || "").slice(0, 10) === new Date().toISOString().slice(0, 10)).length,
+                  color: "text-[#0B4D3C]",
+                },
+                { label: "With Location", value: appUsers.filter((u) => u.location_label || u.maps_url).length, color: "text-amber-600" },
+              ].map((k) => (
+                <div key={k.label} className="bg-white rounded-2xl border border-[#E6EBF1] p-4">
+                  <p className="text-xs font-bold text-[#64748B]">{k.label}</p>
+                  <p className={"text-2xl font-black mt-1 " + k.color}>{k.value}</p>
+                </div>
+              ))}
+            </div>
+
+            {appUsers.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-[#E6EBF1] p-10 text-center text-sm font-bold text-[#64748B]">
+                No app users recorded yet. Open the User app once to see live tracking here.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {appUsers.map((u) => (
+                  <div key={u.device_id} className="bg-white rounded-2xl border border-[#E6EBF1] p-4 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-black text-[#0F172A]">
+                          {u.name || "Guest User"} {u.phone ? "(" + u.phone + ")" : ""}
+                        </p>
+                        <p className="text-[11px] font-semibold text-[#64748B]">
+                          {u.device_type || "Device"} ? Visits: {u.visits || 1}
+                        </p>
+                      </div>
+                      <span
+                        className={
+                          "text-[10px] font-extrabold px-2 py-0.5 rounded-full " +
+                          (u.is_installed
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-slate-100 text-slate-600")
+                        }
+                      >
+                        {u.is_installed ? "App Installed" : "Browser"}
+                      </span>
+                    </div>
+
+                    <div className="text-xs text-[#334155] flex items-center justify-between gap-2">
+                      <span className="truncate">
+                        Location: <strong>{u.location_label || "Not shared"}</strong>
+                      </span>
+                      {u.maps_url && (
+                        <a
+                          href={u.maps_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[11px] font-extrabold text-[#0C831F] shrink-0 underline"
+                        >
+                          Open Maps
+                        </a>
+                      )}
+                    </div>
+
+                    <p className="text-[10.5px] text-[#94A3B8]">
+                      Last active: {u.last_seen ? new Date(u.last_seen).toLocaleString("en-IN") : "-"}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : tab === "orders" ? (
           <>
             {/* KPI Stats Grid */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
