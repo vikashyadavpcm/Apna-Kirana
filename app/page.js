@@ -32,6 +32,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import CheckoutView from "./CheckoutView";
 import ProductGalleryModal from "./ProductGalleryModal";
+import LocationPermissionModal from "./LocationPermissionModal";
 
 const QUICK_LOCATIONS = [
   "Basant Vihar, Alwar",
@@ -281,6 +282,9 @@ export default function HomePage() {
   const [location, setLocation] = useState("Basant Vihar, Alwar");
   const [showLocationModal, setShowLocationModal] = useState(false);
   const [customAddr, setCustomAddr] = useState("");
+  const [showLocationPrompt, setShowLocationPrompt] = useState(false);
+  const [detectingLoc, setDetectingLoc] = useState(false);
+  const [locError, setLocError] = useState("");
 
   useEffect(() => {
     try {
@@ -305,6 +309,28 @@ export default function HomePage() {
   }, [cart]);
 
   useEffect(() => {
+    const checkLocationPerm = async () => {
+      try {
+        const hasCoords = !!localStorage.getItem("zavik_location_coords");
+        const prompted = sessionStorage.getItem("zavik_loc_prompted");
+        if (navigator.permissions && navigator.permissions.query) {
+          const status = await navigator.permissions.query({ name: "geolocation" });
+          if (status.state === "denied") {
+            setShowLocationPrompt(true);
+            return;
+          }
+          if (status.state === "prompt" && !hasCoords && !prompted) {
+            sessionStorage.setItem("zavik_loc_prompted", "1");
+            setShowLocationPrompt(true);
+          }
+        } else if (!hasCoords && !prompted) {
+          sessionStorage.setItem("zavik_loc_prompted", "1");
+          setShowLocationPrompt(true);
+        }
+      } catch {}
+    };
+    checkLocationPerm();
+
     const onScroll = () => setIsScrolled(window.scrollY > 72);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -387,10 +413,48 @@ export default function HomePage() {
   };
 
   const detectGPS = () => {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) {
+      setLocError("Device GPS supported nahi hai. Please select location manually.");
+      return;
+    }
+    setDetectingLoc(true);
+    setLocError("");
     navigator.geolocation.getCurrentPosition(
-      () => saveLocation("Current Location, Alwar"),
-      () => saveLocation("Basant Vihar, Alwar")
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const mapsUrl = "https://www.google.com/maps?q=" + lat + "," + lng;
+        let label = "Current Location, Alwar";
+        try {
+          const res = await fetch(
+            "https://nominatim.openstreetmap.org/reverse?format=json&lat=" + lat + "&lon=" + lng
+          );
+          if (res.ok) {
+            const info = await res.json();
+            const a = info.address || {};
+            const area = a.suburb || a.neighbourhood || a.road || a.village || a.town || "";
+            const city = a.city || a.state_district || "Alwar";
+            label = area ? area + ", " + city : city;
+          }
+        } catch {}
+        try {
+          localStorage.setItem("zavik_location", label);
+          localStorage.setItem(
+            "zavik_location_coords",
+            JSON.stringify({ label, lat, lng, mapsUrl })
+          );
+        } catch {}
+        setLocation(label);
+        setDetectingLoc(false);
+        setLocError("");
+        setShowLocationPrompt(false);
+        setShowLocationModal(false);
+      },
+      () => {
+        setDetectingLoc(false);
+        setLocError("Phone/Browser Settings me Location ON karein, ya manually select karein.");
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     );
   };
 
@@ -1166,6 +1230,19 @@ export default function HomePage() {
           </div>
         </div>
       )}
+
+      {/* === BLINKIT-STYLE LOCATION PERMISSION POPUP === */}
+      <LocationPermissionModal
+        open={showLocationPrompt}
+        detecting={detectingLoc}
+        errorText={locError}
+        onEnable={detectGPS}
+        onManual={() => {
+          setShowLocationPrompt(false);
+          setLocError("");
+          setShowLocationModal(true);
+        }}
+      />
 
       {/* === MULTI-IMAGE PRODUCT GALLERY MODAL === */}
       <ProductGalleryModal
