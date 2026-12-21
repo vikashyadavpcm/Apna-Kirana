@@ -532,11 +532,13 @@ export default function AdminPage() {
                   const status = ord.status || "Pending";
                   const itemsList = Array.isArray(ord.items) ? ord.items : [];
                   const rawAddr = ord.address || "";
-                  const gpsMatch = rawAddr.match(/https://www.google.com/maps?q=[d.,-]+/);
-                  const hasExactGps = !!gpsMatch;
-                  const cleanDisplayAddr = rawAddr.replace(/s*|s*GPS:s*https://www.google.com/maps?q=[d.,-]+/, "");
-                  const mapsUrl = gpsMatch
-                    ? gpsMatch[0]
+                  const gpsTag = " | GPS: ";
+                  const gIdx = rawAddr.indexOf(gpsTag);
+                  const extractedGps = gIdx !== -1 ? rawAddr.slice(gIdx + gpsTag.length).trim() : "";
+                  const hasExactGps = extractedGps.startsWith("https://www.google.com/maps?q=");
+                  const cleanDisplayAddr = gIdx !== -1 ? rawAddr.slice(0, gIdx).trim() : rawAddr;
+                  const mapsUrl = hasExactGps
+                    ? extractedGps
                     : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(cleanDisplayAddr || "Alwar, Rajasthan");
                   const cleanPhone = (ord.phone || "").replace(/\D/g, "");
                   const waUrl = `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(
