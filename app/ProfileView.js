@@ -123,6 +123,10 @@ export default function ProfileView({
   const [showLogin, setShowLogin] = useState(false);
   const [loginPhone, setLoginPhone] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
+  const [otpStep, setOtpStep] = useState("phone");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpError, setOtpError] = useState("");
+  const [otpCooldown, setOtpCooldown] = useState(0);
   const [showOrders, setShowOrders] = useState(false);
   const [myOrders, setMyOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -148,6 +152,104 @@ export default function ProfileView({
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const t = setTimeout(() => setOtpCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [otpCooldown]);
+
+  const sendOtpCode = async () => {
+    const cleanPhone = String(loginPhone || "").replace(/\D/g, "").slice(-10);
+    if (cleanPhone.length < 10) {
+      setOtpError("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+    setLoggingIn(true);
+    setOtpError("");
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        phone: "+91" + cleanPhone,
+      });
+      if (error) {
+        setOtpError(error.message || "Could not send OTP. Check Supabase Phone Auth settings.");
+      } else {
+        setOtpStep("otp");
+        setOtpCooldown(30);
+      }
+    } catch (err) {
+      setOtpError(err.message || "Could not send OTP.");
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const verifyOtpCode = async () => {
+    const cleanPhone = String(loginPhone || "").replace(/\D/g, "").slice(-10);
+    const cleanOtp = String(otpCode || "").replace(/\D/g, "").trim();
+    if (cleanOtp.length < 4) {
+      setOtpError("Please enter the OTP received via SMS.");
+      return;
+    }
+    setLoggingIn(true);
+    setOtpError("");
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        phone: "+91" + cleanPhone,
+        token: cleanOtp,
+        type: "sms",
+      });
+      if (error) {
+        setOtpError(error.message || "Invalid or expired OTP.");
+        setLoggingIn(false);
+        return;
+      }
+
+      const serverData = await fetchProfileFromServer(cleanPhone);
+      setPhone(cleanPhone);
+      try {
+        localStorage.setItem("zavik_user_phone", cleanPhone);
+        if (serverData) {
+          setName(serverData.name || "");
+          setBirthday(serverData.birthday || "");
+          setAvatar(serverData.avatar_url || "");
+          setAppearance(serverData.appearance || "LIGHT");
+          localStorage.setItem("zavik_user_name", serverData.name || "");
+          localStorage.setItem("zavik_user_birthday", serverData.birthday || "");
+          localStorage.setItem("zavik_appearance", serverData.appearance || "LIGHT");
+          if (serverData.avatar_url) {
+            localStorage.setItem("zavik_user_avatar", serverData.avatar_url);
+          } else {
+            localStorage.removeItem("zavik_user_avatar");
+          }
+          if (Array.isArray(serverData.saved_addresses) && serverData.saved_addresses.length > 0) {
+            localStorage.setItem("zavik_saved_addresses", JSON.stringify(serverData.saved_addresses));
+          }
+          window.dispatchEvent(new Event("zavik-avatar-updated"));
+        }
+      } catch {}
+
+      setShowLogin(false);
+      setOtpStep("phone");
+      setOtpCode("");
+      setLoginPhone("");
+      setOtpError("");
+
+      if (serverData) {
+        setInfoModal({
+          title: "Verified & Welcome back!",
+          body: "OTP verified. Aapki purani profile, photo aur saved addresses server se restore ho gaye hain.",
+        });
+      } else {
+        await syncProfileToServer({ phone: cleanPhone, name: "", birthday: "", avatar_url: "", appearance });
+        setShowEditProfile(true);
+      }
+    } catch (err) {
+      setOtpError(err.message || "Verification failed.");
+    } finally {
+      setLoggingIn(false);
+    }
+  };
 
   const saveProfile = async (e) => {
     e.preventDefault();
@@ -216,6 +318,7 @@ export default function ProfileView({
       await syncProfileToServer({ phone, name, birthday, avatar_url: avatar, appearance });
     }
     try {
+      try { await supabase.auth.signOut(); } catch {}
       localStorage.removeItem("zavik_user_phone");
       localStorage.removeItem("zavik_user_name");
       localStorage.removeItem("zavik_user_birthday");
@@ -570,40 +673,117 @@ export default function ProfileView({
         </div>
       </div>
 
-      {/* Login by Mobile Number Modal */}
+      {/* Login by Mobile Number + Real SMS OTP Modal */}
       {showLogin && (
         <div
           className="fixed inset-0 z-50 bg-black/45 flex items-end md:items-center justify-center p-0 md:p-4"
-          onClick={() => setShowLogin(false)}
+          onClick={() => {
+            setShowLogin(false);
+            setOtpStep("phone");
+            setOtpError("");
+          }}
         >
           <form
-            onSubmit={handleLoginSubmit}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (otpStep === "phone") sendOtpCode();
+              else verifyOtpCode();
+            }}
             className="bg-white w-full max-w-md rounded-t-3xl md:rounded-2xl p-5 space-y-3.5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-[16px] font-black text-[#0F172A]">Login / Restore Account</h3>
-              <button type="button" onClick={() => setShowLogin(false)}>
+              <h3 className="text-[16px] font-black text-[#0F172A]">
+                {otpStep === "phone" ? "Login with OTP" : "Enter SMS OTP"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLogin(false);
+                  setOtpStep("phone");
+                  setOtpError("");
+                }}
+              >
                 <X className="w-5 h-5 text-[#64748B]" />
               </button>
             </div>
-            <p className="text-[12.5px] text-[#475569]">
-              Enter your 10-digit mobile number to automatically restore your saved name, photo, addresses & orders.
-            </p>
-            <input
-              type="tel"
-              required
-              value={loginPhone}
-              onChange={(e) => setLoginPhone(e.target.value)}
-              placeholder="10-digit mobile number"
-              className="w-full border border-[#DCE8E2] rounded-xl px-3.5 py-3 text-sm font-semibold"
-            />
+
+            {otpStep === "phone" ? (
+              <>
+                <p className="text-[12.5px] text-[#475569]">
+                  Enter your 10-digit mobile number. We will send a verification OTP to securely restore your account.
+                </p>
+                <div className="flex items-center border border-[#DCE8E2] rounded-xl overflow-hidden bg-[#F8FAF9]">
+                  <span className="px-3 py-3 text-sm font-black text-[#0B4D3C] border-r border-[#DCE8E2]">
+                    +91
+                  </span>
+                  <input
+                    type="tel"
+                    required
+                    maxLength={10}
+                    value={loginPhone}
+                    onChange={(e) => setLoginPhone(e.target.value.replace(/\D/g, ""))}
+                    placeholder="10-digit mobile number"
+                    className="flex-1 bg-transparent px-3 py-3 text-sm font-semibold focus:outline-none"
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-[12.5px] text-[#475569]">
+                  Enter the 6-digit OTP sent to <strong>+91 {loginPhone}</strong>
+                </p>
+                <input
+                  type="tel"
+                  required
+                  maxLength={6}
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
+                  placeholder="Enter 6-digit OTP"
+                  className="w-full border border-[#DCE8E2] rounded-xl px-3.5 py-3 text-center text-lg tracking-[0.35em] font-black focus:outline-none focus:border-[#0B4D3C]"
+                />
+                <div className="flex items-center justify-between text-[12px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpStep("phone");
+                      setOtpCode("");
+                      setOtpError("");
+                    }}
+                    className="text-[#475569]"
+                  >
+                    Change number
+                  </button>
+                  <button
+                    type="button"
+                    disabled={otpCooldown > 0 || loggingIn}
+                    onClick={sendOtpCode}
+                    className="text-[#0C831F] disabled:text-[#94A3B8]"
+                  >
+                    {otpCooldown > 0 ? "Resend in " + otpCooldown + "s" : "Resend OTP"}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {otpError && (
+              <p className="text-[12px] font-semibold text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3 py-2">
+                {otpError}
+              </p>
+            )}
+
             <button
               type="submit"
               disabled={loggingIn}
               className="w-full py-3 rounded-xl bg-[#0C831F] text-white text-sm font-black disabled:opacity-60"
             >
-              {loggingIn ? "Restoring account..." : "Continue"}
+              {loggingIn
+                ? otpStep === "phone"
+                  ? "Sending OTP..."
+                  : "Verifying..."
+                : otpStep === "phone"
+                ? "Send OTP"
+                : "Verify & Login"}
             </button>
           </form>
         </div>
