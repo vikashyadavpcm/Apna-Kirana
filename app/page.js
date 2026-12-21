@@ -663,7 +663,14 @@ export default function HomePage() {
             onClick={() => setShowLocationModal(true)}
             className="text-left min-w-0 flex-1"
           >
-            <p className="text-[11px] font-bold text-[#F6D48A] leading-none">zavik in</p>
+            <div className="flex items-center gap-2">
+              <img
+                src="/logo.png"
+                alt="Zavik"
+                className="w-8 h-8 rounded-lg object-contain bg-white p-0.5 shadow-sm shrink-0"
+              />
+              <p className="text-[11px] font-bold text-[#F6D48A] leading-none">zavik in</p>
+            </div>
             <div className="flex items-center gap-2 mt-0.5">
               <span className="text-[22px] font-black tracking-tight leading-none">10 minutes</span>
               <span className="text-[10px] font-bold bg-white/15 border border-white/25 text-white px-2 py-0.5 rounded-full">
