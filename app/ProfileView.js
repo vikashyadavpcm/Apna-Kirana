@@ -549,16 +549,7 @@ export default function ProfileView({
             }
             onClick={() => setShowAppearanceModal(true)}
           />
-              </span>
-            }
-            onClick={() => {
-              const next = appearance === "LIGHT" ? "SOFT" : "LIGHT";
-              setAppearance(next);
-              try {
-                localStorage.setItem("zavik_appearance", next);
-              } catch {}
-            }}
-          />
+
         </SectionCard>
 
         {/* Content preferences */}
