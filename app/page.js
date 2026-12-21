@@ -33,6 +33,7 @@ import { supabase } from "@/lib/supabase";
 import CheckoutView from "./CheckoutView";
 import ProductGalleryModal from "./ProductGalleryModal";
 import LocationPermissionModal from "./LocationPermissionModal";
+import ProfileView from "./ProfileView";
 import LocationPickerSheet, {
   loadSavedAddresses,
   upsertSavedAddress,
@@ -281,6 +282,7 @@ export default function HomePage() {
   const [activeNav, setActiveNav] = useState("home");
   const [cart, setCart] = useState({});
   const [showCheckout, setShowCheckout] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
   const [activeProduct, setActiveProduct] = useState(null);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -516,6 +518,58 @@ export default function HomePage() {
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  if (showProfile) {
+    return (
+      <>
+        <ProfileView
+          onBack={() => setShowProfile(false)}
+          onOpenAddressBook={() => setShowLocationModal(true)}
+          onOpenOrdersTab={() => {
+            setShowProfile(false);
+            setActiveNav("reorder");
+          }}
+        />
+        <LocationPickerSheet
+          open={showLocationModal}
+          activeLocation={location}
+          hasGpsCoords={hasGpsCoords}
+          detecting={detectingLoc}
+          quickLocations={QUICK_LOCATIONS}
+          savedAddresses={savedAddresses}
+          onClose={() => setShowLocationModal(false)}
+          onEnableGPS={detectGPS}
+          onSelectAddress={(item) => {
+            setSavedAddresses(upsertSavedAddress(item));
+            setLocation(item.address);
+            try {
+              localStorage.setItem("zavik_location", item.address);
+              if (item.lat && item.lng) {
+                localStorage.setItem(
+                  "zavik_location_coords",
+                  JSON.stringify({
+                    label: item.address,
+                    lat: item.lat,
+                    lng: item.lng,
+                    mapsUrl: item.mapsUrl || ("https://www.google.com/maps?q=" + item.lat + "," + item.lng),
+                  })
+                );
+                setHasGpsCoords(true);
+              }
+            } catch {}
+            setShowLocationModal(false);
+          }}
+          onSaveNewAddress={(entry) => {
+            setSavedAddresses(upsertSavedAddress(entry));
+            setLocation(entry.address);
+            try { localStorage.setItem("zavik_location", entry.address); } catch {}
+            setShowLocationModal(false);
+          }}
+          onDeleteAddress={(id) => setSavedAddresses(removeSavedAddress(id))}
+        />
+      </>
+    );
+  }
+
   if (showCheckout) {
     return (
       <CheckoutView
@@ -619,7 +673,7 @@ export default function HomePage() {
             </div>
             <button
               type="button"
-              onClick={() => setShowLocationModal(true)}
+              onClick={() => setShowProfile(true)}
               className="w-9 h-9 rounded-full bg-white text-[#0B4D3C] flex items-center justify-center shadow-sm"
               aria-label="Profile"
             >
