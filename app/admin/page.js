@@ -157,25 +157,45 @@ export default function AdminPage() {
   }
 
   async function compressAndUploadImage(file) {
-    const img = await new Promise((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = reject;
-      i.src = URL.createObjectURL(file);
-    });
-    const maxDim = 600;
-    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-    const w = Math.round(img.width * scale);
-    const h = Math.round(img.height * scale);
+    const objectUrl = URL.createObjectURL(file);
+    let img;
+    try {
+      img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = reject;
+        i.src = objectUrl;
+      });
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+
+    // Auto-resize any photo into a crisp centered 600x600 studio square (no crop, no stretch)
+    const SIZE = 600;
+    const PAD = 24;
     const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
+    canvas.width = SIZE;
+    canvas.height = SIZE;
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(img, 0, 0, w, h);
-    const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.85));
-    const fileName = `prod_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
+    ctx.fillRect(0, 0, SIZE, SIZE);
+
+    const iw = img.naturalWidth || img.width || 1;
+    const ih = img.naturalHeight || img.height || 1;
+    const maxInner = SIZE - PAD * 2;
+    const scale = Math.min(maxInner / iw, maxInner / ih);
+    const dw = Math.round(iw * scale);
+    const dh = Math.round(ih * scale);
+    const dx = Math.round((SIZE - dw) / 2);
+    const dy = Math.round((SIZE - dh) / 2);
+    ctx.drawImage(img, dx, dy, dw, dh);
+
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.86)
+    );
+    if (!blob) throw new Error("Could not resize image.");
+
+    const fileName = "prod_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7) + ".jpg";
     const { error: upErr } = await supabase.storage
       .from("product-images")
       .upload(fileName, blob, { contentType: "image/jpeg", upsert: true });
